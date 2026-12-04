@@ -6,6 +6,11 @@
 - Backend access is through Supabase. Clinical records are institution-scoped and protected by row-level security and credential verification.
 - This is a clinical record-keeping and monitoring tool, not a diagnostic or dosing system. Never add automated dose calculation, tumor detection, imaging diagnosis, or treatment recommendations.
 - Keep changes aligned with `PRD.md` and `SCHEMA_DESIGN.md` at the repository root.
+Migrations are forward-only: never edit an already-applied migration. Always pass --remote and read the "Target:" line before any push.
+Never report a migration as successful on the push alone. Run the verification queries and show the raw output.
+If a verification route fails, stop and report. Do not try other credentials or connection methods.
+In RLS policies, qualify every column with its table name inside subqueries.
+Do not commit unless asked.
 
 ## Development rules
 
