@@ -3,13 +3,16 @@ import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
-  Platform,
+  Keyboard,
   Pressable,
   Text,
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { useHeaderHeight } from "@react-navigation/elements";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppTextInput from "../../components/AppTextInput";
 import type { ChatChannel, ChatMessage, ChatStackParamList } from "../../lib/chat";
 import { supabase } from "../../lib/supabase";
@@ -45,6 +48,8 @@ function formatMessageTime(value: string): string {
 
 export default function ChatThreadScreen({ route, navigation }: Props) {
   const { channelId } = route.params;
+  const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
   const profile = useAuthStore((state) => state.profile);
   const markRead = useChatStore((state) => state.markRead);
   const setActiveChannel = useChatStore((state) => state.setActiveChannel);
@@ -57,7 +62,20 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [patientName, setPatientName] = useState<string | null>(null);
   const [directTitle, setDirectTitle] = useState<string | null>(null);
+  const [colleagueNames, setColleagueNames] = useState<Record<string, string>>({});
+  const [typingUserId, setTypingUserId] = useState<string | null>(null);
   const loadingOlderRef = useRef(false);
+  const messageListRef = useRef<FlatList<ChatMessage>>(null);
+  const threadChannelRef = useRef<RealtimeChannel | null>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingBroadcastAtRef = useRef(0);
+
+  useEffect(() => {
+    const subscription = Keyboard.addListener("keyboardDidShow", () => {
+      messageListRef.current?.scrollToOffset({ offset: 0, animated: true });
+    });
+    return () => subscription.remove();
+  }, []);
 
   const hydrateMessages = useCallback(async (rows: MessageRow[]): Promise<ChatMessage[]> => {
     if (!profile || rows.length === 0) return [];
@@ -76,6 +94,13 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
     if ((senders ?? []).length !== colleagueIds.length) {
       throw new Error("Unable to read colleague names with the current profile access policy.");
     }
+    setColleagueNames((current) => ({
+      ...current,
+      [profile.id]: profile.full_name,
+      ...Object.fromEntries(
+        (senders ?? []).map((sender) => [sender.id as string, sender.full_name as string])
+      ),
+    }));
     const sendersById = new Map<string, { name: string; role: string }>([
       [profile.id, { name: profile.full_name, role: profile.role }],
       ...(senders ?? []).map((sender) => [
@@ -123,32 +148,41 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         setPatientName(null);
       }
 
-      if (loadedChannel.kind === "direct") {
-        const { data: members, error: membersError } = await supabase
-          .from("chat_members")
-          .select("user_id")
-          .eq("channel_id", channelId);
-        if (membersError) throw new Error("Unable to load direct-message members.");
-        const colleagueIds = (members ?? [])
-          .map((member) => member.user_id as string)
-          .filter((userId) => userId !== profile.id);
-        const { data: colleagues, error: colleaguesError } = colleagueIds.length
-          ? await supabase
-              .from("profiles")
-              .select("full_name")
-              .eq("institution_id", profile.institution_id)
-              .in("id", colleagueIds)
-          : { data: [], error: null };
-        if (colleaguesError) {
-          throw new Error("Unable to read colleague names with the current profile access policy.");
-        }
-        if ((colleagues ?? []).length !== colleagueIds.length) {
-          throw new Error("Unable to read colleague names with the current profile access policy.");
-        }
-        setDirectTitle((colleagues ?? []).map((colleague) => colleague.full_name as string).join(", "));
-      } else {
-        setDirectTitle(null);
+      const { data: members, error: membersError } = await supabase
+        .from("chat_members")
+        .select("user_id")
+        .eq("channel_id", channelId);
+      if (membersError) throw new Error("Unable to load conversation members.");
+      const colleagueIds = (members ?? [])
+        .map((member) => member.user_id as string)
+        .filter((userId) => userId !== profile.id);
+      const { data: colleagues, error: colleaguesError } = colleagueIds.length
+        ? await supabase
+            .from("profiles")
+            .select("id, full_name")
+            .eq("institution_id", profile.institution_id)
+            .in("id", colleagueIds)
+        : { data: [], error: null };
+      if (colleaguesError) {
+        throw new Error("Unable to read colleague names with the current profile access policy.");
       }
+      if ((colleagues ?? []).length !== colleagueIds.length) {
+        throw new Error("Unable to read colleague names with the current profile access policy.");
+      }
+      setColleagueNames((current) => ({
+        ...current,
+        ...Object.fromEntries(
+          (colleagues ?? []).map((colleague) => [
+            colleague.id as string,
+            colleague.full_name as string,
+          ])
+        ),
+      }));
+      setDirectTitle(
+        loadedChannel.kind === "direct"
+          ? (colleagues ?? []).map((colleague) => colleague.full_name as string).join(", ")
+          : null
+      );
 
       const { data: page, error: messageError } = await supabase
         .from("chat_messages")
@@ -206,10 +240,31 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
             .catch(() => setError("A new message could not be displayed."));
         }
       )
-      .subscribe();
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        const senderId = (payload as { user_id?: unknown }).user_id;
+        if (typeof senderId !== "string" || senderId === profile.id) return;
+        setTypingUserId(senderId);
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = setTimeout(() => {
+          setTypingUserId(null);
+          typingTimeoutRef.current = null;
+        }, 4000);
+      })
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          setError("Live chat updates are temporarily unavailable.");
+        }
+      });
+    threadChannelRef.current = subscription;
 
     return () => {
       setActiveChannel(null);
+      if (threadChannelRef.current === subscription) threadChannelRef.current = null;
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
+      setTypingUserId(null);
       void supabase.removeChannel(subscription);
     };
   }, [channelId, hydrateMessages, loadInitial, markRead, profile, setActiveChannel]);
@@ -272,6 +327,26 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
     await markRead(channelId, profile.id);
   }, [channelId, hydrateMessages, markRead, profile]);
 
+  const handleDraftChange = useCallback((value: string) => {
+    setDraft(value);
+    if (!profile || !value.trim()) return;
+
+    const activeChannel = threadChannelRef.current;
+    const now = Date.now();
+    if (!activeChannel || now - lastTypingBroadcastAtRef.current < 2000) return;
+    lastTypingBroadcastAtRef.current = now;
+    void activeChannel
+      .send({
+        type: "broadcast",
+        event: "typing",
+        payload: { user_id: profile.id },
+      })
+      .then((status) => {
+        if (status !== "ok") setError("Typing status is temporarily unavailable.");
+      })
+      .catch(() => setError("Typing status is temporarily unavailable."));
+  }, [profile]);
+
   const sendMessage = useCallback(async () => {
     if (!profile || !draft.trim() || draft.length > 4000 || !channel) return;
     const body = draft.trim();
@@ -320,6 +395,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
     if (channel.kind === "direct") return directTitle || "Direct message";
     return channel.name ?? "Team discussion";
   }, [channel, directTitle, patientName]);
+  const typingName = typingUserId ? colleagueNames[typingUserId] : null;
 
   useEffect(() => {
     navigation.setOptions({
@@ -372,15 +448,21 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-clinical-bg"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
+      behavior="padding"
+      keyboardVerticalOffset={headerHeight}
     >
+      {typingName ? (
+        <Text className="px-4 pt-2 text-xs text-gray-500">
+          Dr. {typingName} is typing…
+        </Text>
+      ) : null}
       {error ? (
         <View className="mx-4 mt-3 rounded-lg border border-red-200 bg-red-50 p-3">
           <Text className="text-sm text-red-800">{error}</Text>
         </View>
       ) : null}
       <FlatList
+        ref={messageListRef}
         inverted
         data={messages}
         keyExtractor={(item) => item.id}
@@ -427,11 +509,14 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         }}
       />
 
-      <View className="border-t border-gray-200 bg-white px-3 py-2">
+      <View
+        className="border-t border-gray-200 bg-white px-3 pt-2"
+        style={{ paddingBottom: Math.max(insets.bottom, 8) }}
+      >
         <View className="flex-row items-end gap-2">
           <AppTextInput
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={handleDraftChange}
             multiline
             maxLength={4000}
             textAlignVertical="top"

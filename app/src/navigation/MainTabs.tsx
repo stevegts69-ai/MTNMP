@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { View } from "react-native";
+import { AppState, View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import PatientsStack from "./PatientsStack";
@@ -37,6 +37,8 @@ export default function MainTabs() {
   const unreadByChannel = useChatStore((s) => s.unreadByChannel);
   const startUnreadTracking = useChatStore((s) => s.startUnreadTracking);
   const stopUnreadTracking = useChatStore((s) => s.stopUnreadTracking);
+  const startPresenceTracking = useChatStore((s) => s.startPresenceTracking);
+  const stopPresenceTracking = useChatStore((s) => s.stopPresenceTracking);
   const isAdmin = profile?.role === "admin" && profile.credential_verified;
   const totalUnread = Object.values(unreadByChannel).reduce((total, count) => total + count, 0);
 
@@ -45,6 +47,32 @@ export default function MainTabs() {
     else stopUnreadTracking();
     return () => stopUnreadTracking();
   }, [profile?.id, profile?.institution_id, profile?.credential_verified, profile?.is_active, startUnreadTracking, stopUnreadTracking]);
+
+  useEffect(() => {
+    if (!profile) {
+      stopPresenceTracking();
+      return;
+    }
+
+    if (AppState.currentState === "active") startPresenceTracking(profile);
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") startPresenceTracking(profile);
+      else stopPresenceTracking();
+    });
+
+    return () => {
+      subscription.remove();
+      stopPresenceTracking();
+    };
+  }, [
+    profile?.id,
+    profile?.institution_id,
+    profile?.credential_verified,
+    profile?.is_active,
+    profile,
+    startPresenceTracking,
+    stopPresenceTracking,
+  ]);
 
   return (
     <View style={{ flex: 1 }}>

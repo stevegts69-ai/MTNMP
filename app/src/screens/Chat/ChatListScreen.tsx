@@ -27,6 +27,7 @@ interface ChatListItem {
   preview: string;
   lastMessageAt: string | null;
   unreadCount: number;
+  colleagueIds: string[];
 }
 
 interface ChatSection {
@@ -46,6 +47,7 @@ function displayTime(value: string | null): string {
 export default function ChatListScreen({ navigation }: Props) {
   const profile = useAuthStore((state) => state.profile);
   const unreadByChannel = useChatStore((state) => state.unreadByChannel);
+  const onlineUserIds = useChatStore((state) => state.onlineUserIds);
   const setUnreadCounts = useChatStore((state) => state.setUnreadCounts);
   const startUnreadTracking = useChatStore((state) => state.startUnreadTracking);
   const [items, setItems] = useState<ChatListItem[]>([]);
@@ -144,8 +146,14 @@ export default function ChatListScreen({ navigation }: Props) {
         ])
       );
       const directNameByChannel = new Map<string, string>();
+      const directColleagueIdsByChannel = new Map<string, string[]>();
       for (const member of directMembers ?? []) {
         if (member.user_id === profile.id) continue;
+        const memberIds = directColleagueIdsByChannel.get(member.channel_id as string) ?? [];
+        directColleagueIdsByChannel.set(member.channel_id as string, [
+          ...memberIds,
+          member.user_id as string,
+        ]);
         const name = colleagueNames.get(member.user_id as string);
         if (name) {
           const current = directNameByChannel.get(member.channel_id as string);
@@ -186,6 +194,7 @@ export default function ChatListScreen({ navigation }: Props) {
             preview: latestMessage?.body ?? "No messages yet",
             lastMessageAt: latestMessage?.created_at ?? null,
             unreadCount: count ?? 0,
+            colleagueIds: directColleagueIdsByChannel.get(channel.id) ?? [],
           };
         })
       );
@@ -268,6 +277,21 @@ export default function ChatListScreen({ navigation }: Props) {
             {section.title}
           </Text>
         )}
+        renderSectionFooter={({ section }) => {
+          if (section.data.length > 0) return null;
+          const hintLines =
+            section.title === "Patient threads I've joined"
+              ? ["No patient threads yet", "Start one from a patient's page."]
+              : section.title === "Direct messages"
+                ? ["No direct messages yet", "Start one with the New direct message button."]
+                : null;
+          return hintLines ? (
+            <View className="items-center px-4 py-4">
+              <Text className="text-center text-sm text-gray-500">{hintLines[0]}</Text>
+              <Text className="mt-1 text-center text-xs text-gray-400">{hintLines[1]}</Text>
+            </View>
+          ) : null;
+        }}
         renderItem={({ item }) => (
           <Pressable
             onPress={() => navigation.navigate("ChatThread", { channelId: item.channel.id })}
@@ -282,9 +306,15 @@ export default function ChatListScreen({ navigation }: Props) {
             </View>
             <View className="flex-1">
               <View className="flex-row items-center justify-between">
-                <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-gray-900">
-                  {item.title}
-                </Text>
+                <View className="flex-1 flex-row items-center">
+                  <Text numberOfLines={1} className="flex-shrink text-sm font-semibold text-gray-900">
+                    {item.title}
+                  </Text>
+                  {item.channel.kind === "direct" &&
+                  item.colleagueIds.some((userId) => onlineUserIds.includes(userId)) ? (
+                    <View className="ml-2 h-2 w-2 rounded-full bg-emerald-500" />
+                  ) : null}
+                </View>
                 <Text className="ml-2 text-xs text-gray-500">{displayTime(item.lastMessageAt)}</Text>
               </View>
               <Text numberOfLines={1} className="mt-1 text-xs text-gray-500">{item.preview}</Text>

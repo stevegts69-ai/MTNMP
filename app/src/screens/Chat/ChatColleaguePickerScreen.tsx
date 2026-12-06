@@ -1,7 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Pressable,
+  Text,
+  View,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useHeaderHeight } from "@react-navigation/elements";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppTextInput from "../../components/AppTextInput";
 import {
   addChatMember,
@@ -35,8 +44,11 @@ function displayRole(role: string): string {
 
 export default function ChatColleaguePickerScreen({ route, navigation }: Props) {
   const { channelId } = route.params;
+  const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
   const profile = useAuthStore((state) => state.profile);
   const startUnreadTracking = useChatStore((state) => state.startUnreadTracking);
+  const onlineUserIds = useChatStore((state) => state.onlineUserIds);
   const [query, setQuery] = useState("");
   const [colleagues, setColleagues] = useState<Colleague[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,7 +130,12 @@ export default function ChatColleaguePickerScreen({ route, navigation }: Props) 
   }
 
   return (
-    <View className="flex-1 bg-clinical-bg px-4 pt-4">
+    <KeyboardAvoidingView
+      className="flex-1 bg-clinical-bg px-4 pt-4"
+      behavior="padding"
+      keyboardVerticalOffset={headerHeight}
+      style={{ paddingBottom: insets.bottom }}
+    >
       <AppTextInput
         value={query}
         onChangeText={setQuery}
@@ -160,7 +177,12 @@ export default function ChatColleaguePickerScreen({ route, navigation }: Props) 
                 )}
               </View>
               <View className="flex-1">
-                <Text className="text-sm font-semibold text-gray-900">{item.full_name}</Text>
+                <View className="flex-row items-center">
+                  <Text className="text-sm font-semibold text-gray-900">{item.full_name}</Text>
+                  {onlineUserIds.includes(item.id) ? (
+                    <View className="ml-2 h-2 w-2 rounded-full bg-emerald-500" />
+                  ) : null}
+                </View>
                 <Text className="mt-1 text-xs text-gray-500">{displayRole(item.role)}</Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color="#9CA3AF" />
@@ -169,6 +191,6 @@ export default function ChatColleaguePickerScreen({ route, navigation }: Props) 
           contentContainerStyle={{ paddingBottom: 24 }}
         />
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }

@@ -5,21 +5,29 @@ import { supabase } from "../lib/supabase";
 
 interface ChatState {
   unreadByChannel: Record<string, number>;
+  onlineUserIds: string[];
   activeChannelId: string | null;
   setUnreadCounts: (counts: Record<string, number>) => void;
+  setOnlineUserIds: (userIds: string[]) => void;
   setActiveChannel: (channelId: string | null) => void;
   markRead: (channelId: string, userId: string) => Promise<void>;
   startUnreadTracking: (profile: ChatProfile) => Promise<void>;
   stopUnreadTracking: () => void;
+  startPresenceTracking: (profile: ChatProfile) => void;
+  stopPresenceTracking: () => void;
 }
 
 let unreadSubscription: RealtimeChannel | null = null;
+let presenceSubscription: RealtimeChannel | null = null;
 
 export const useChatStore = create<ChatState>((set, get) => ({
   unreadByChannel: {},
+  onlineUserIds: [],
   activeChannelId: null,
 
   setUnreadCounts: (unreadByChannel) => set({ unreadByChannel }),
+
+  setOnlineUserIds: (onlineUserIds) => set({ onlineUserIds }),
 
   setActiveChannel: (activeChannelId) => set({ activeChannelId }),
 
@@ -43,6 +51,38 @@ export const useChatStore = create<ChatState>((set, get) => ({
       void supabase.removeChannel(unreadSubscription);
       unreadSubscription = null;
     }
+  },
+
+  startPresenceTracking: (profile) => {
+    get().stopPresenceTracking();
+    if (!profile.credential_verified || !profile.is_active) return;
+
+    const channel = supabase
+      .channel(`chat-presence:${profile.institution_id}`)
+      .on("presence", { event: "sync" }, () => {
+        if (presenceSubscription !== channel) return;
+        const presenceState = channel.presenceState<{ user_id: string }>();
+        const userIds = Object.values(presenceState)
+          .flat()
+          .map((presence) => presence.user_id)
+          .filter((userId): userId is string => typeof userId === "string");
+        get().setOnlineUserIds([...new Set(userIds)]);
+      });
+
+    presenceSubscription = channel;
+    channel.subscribe((status) => {
+      if (status === "SUBSCRIBED" && presenceSubscription === channel) {
+        void channel.track({ user_id: profile.id });
+      }
+    });
+  },
+
+  stopPresenceTracking: () => {
+    if (presenceSubscription) {
+      void supabase.removeChannel(presenceSubscription);
+      presenceSubscription = null;
+    }
+    set({ onlineUserIds: [] });
   },
 
   startUnreadTracking: async (profile) => {
