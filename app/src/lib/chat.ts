@@ -2,6 +2,11 @@ import { logAudit } from "./audit";
 import { supabase } from "./supabase";
 
 export type ChatChannelKind = "team" | "patient" | "direct";
+export type ChatRecordReferenceType =
+  | "toxicity_alert"
+  | "lab_trend"
+  | "treatment_cycle"
+  | "discharge_checklist";
 
 export type ChatStackParamList = {
   ChatList: undefined;
@@ -34,6 +39,8 @@ export interface ChatMessage {
   institution_id: string;
   sender_id: string;
   body: string;
+  ref_type: ChatRecordReferenceType | null;
+  ref_id: string | null;
   created_at: string;
   senderName: string;
   senderRole: string;

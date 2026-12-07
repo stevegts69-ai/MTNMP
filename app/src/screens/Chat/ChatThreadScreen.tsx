@@ -4,6 +4,7 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Keyboard,
+  Modal,
   Pressable,
   Text,
   View,
@@ -14,10 +15,18 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppTextInput from "../../components/AppTextInput";
-import type { ChatChannel, ChatMessage, ChatStackParamList } from "../../lib/chat";
+import { logAudit } from "../../lib/audit";
+import type {
+  ChatChannel,
+  ChatMessage,
+  ChatRecordReferenceType,
+  ChatStackParamList,
+} from "../../lib/chat";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
 import { useChatStore } from "../../store/chatStore";
+import ChatRecordShareModal from "./ChatRecordShareModal";
+import ChatSharedRecordCard, { type SharedRecordData } from "./ChatSharedRecordCard";
 
 type Props = NativeStackScreenProps<ChatStackParamList, "ChatThread">;
 
@@ -27,10 +36,19 @@ interface MessageRow {
   institution_id: string;
   sender_id: string;
   body: string;
+  ref_type: ChatRecordReferenceType | null;
+  ref_id: string | null;
   created_at: string;
 }
 
 const PAGE_SIZE = 50;
+const COMPOSER_MENU_ITEMS = [{
+  key: "share-record",
+  label: "Share a record",
+  action: "share-record",
+}] as const;
+
+type ComposerMenuAction = (typeof COMPOSER_MENU_ITEMS)[number]["action"];
 
 function formatRole(role: string): string {
   const labels: Record<string, string> = {
@@ -56,6 +74,8 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
   const [channel, setChannel] = useState<ChatChannel | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
+  const [composerMenuVisible, setComposerMenuVisible] = useState(false);
+  const [shareModalVisible, setShareModalVisible] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -186,7 +206,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
 
       const { data: page, error: messageError } = await supabase
         .from("chat_messages")
-        .select("id, channel_id, institution_id, sender_id, body, created_at")
+        .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, created_at")
         .eq("channel_id", channelId)
         .order("created_at", { ascending: false })
         .limit(PAGE_SIZE);
@@ -278,7 +298,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
       if (!oldest) return;
       const { data, error: queryError } = await supabase
         .from("chat_messages")
-        .select("id, channel_id, institution_id, sender_id, body, created_at")
+        .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, created_at")
         .eq("channel_id", channelId)
         .lt("created_at", oldest)
         .order("created_at", { ascending: false })
@@ -310,14 +330,25 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         institution_id: profile.institution_id,
         sender_id: profile.id,
         body: message.body,
+        ref_type: message.ref_type,
+        ref_id: message.ref_id,
       })
-      .select("id, channel_id, institution_id, sender_id, body, created_at")
+      .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, created_at")
       .single();
     if (insertError || !data) {
       setMessages((current) => current.map((item) =>
         item.id === message.id ? { ...item, delivery: "failed" } : item
       ));
       return;
+    }
+    if (message.ref_type && message.ref_id) {
+      await logAudit({
+        userId: profile.id,
+        institutionId: profile.institution_id,
+        action: "create",
+        tableName: "chat_messages",
+        recordId: data.id as string,
+      });
     }
     const [saved] = await hydrateMessages([data as MessageRow]);
     setMessages((current) => [
@@ -356,6 +387,8 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
       institution_id: profile.institution_id,
       sender_id: profile.id,
       body,
+      ref_type: null,
+      ref_id: null,
       created_at: new Date().toISOString(),
       senderName: profile.full_name,
       senderRole: formatRole(profile.role),
@@ -372,7 +405,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         sender_id: profile.id,
         body,
       })
-      .select("id, channel_id, institution_id, sender_id, body, created_at")
+      .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, created_at")
       .single();
     if (insertError || !data) {
       setMessages((current) => current.map((item) =>
@@ -388,6 +421,75 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
     ]);
     await markRead(channelId, profile.id);
   }, [channel, channelId, draft, hydrateMessages, markRead, profile]);
+
+  const sendSharedRecord = useCallback(async (
+    referenceType: ChatRecordReferenceType,
+    referenceId: string,
+    body: string
+  ) => {
+    if (!profile || !channel) throw new Error("Conversation is unavailable.");
+    const { data, error: insertError } = await supabase
+      .from("chat_messages")
+      .insert({
+        channel_id: channel.id,
+        institution_id: profile.institution_id,
+        sender_id: profile.id,
+        body,
+        ref_type: referenceType,
+        ref_id: referenceId,
+      })
+      .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, created_at")
+      .single();
+    if (insertError || !data) throw new Error("Unable to share this record.");
+
+    await logAudit({
+      userId: profile.id,
+      institutionId: profile.institution_id,
+      action: "create",
+      tableName: "chat_messages",
+      recordId: data.id as string,
+    });
+    const saved: ChatMessage = {
+      ...(data as MessageRow),
+      senderName: profile.full_name,
+      senderRole: formatRole(profile.role),
+    };
+    setMessages((current) => [
+      saved,
+      ...current.filter((item) => item.id !== saved.id),
+    ]);
+    await markRead(channelId, profile.id);
+  }, [channel, channelId, markRead, profile]);
+
+  const handleComposerMenuAction = (action: ComposerMenuAction) => {
+    setComposerMenuVisible(false);
+    if (action === "share-record") setShareModalVisible(true);
+  };
+
+  const openSharedRecord = useCallback((record: SharedRecordData, referenceId: string) => {
+    const parent = navigation.getParent();
+    if (record.type === "toxicity_alert") {
+      parent?.navigate("Patients", {
+        screen: "PatientDetail",
+        params: { patientId: record.patientId },
+      });
+    } else if (record.type === "lab_trend") {
+      parent?.navigate("Patients", {
+        screen: "PatientMetabolic",
+        params: { patientId: record.patientId },
+      });
+    } else if (record.type === "treatment_cycle") {
+      parent?.navigate("Patients", {
+        screen: "TreatmentLogDetail",
+        params: { treatmentLogId: referenceId },
+      });
+    } else {
+      parent?.navigate("Patients", {
+        screen: "DischargeChecklist",
+        params: { patientId: record.patientId },
+      });
+    }
+  }, [navigation]);
 
   const threadTitle = useMemo(() => {
     if (!channel) return "Chat";
@@ -489,9 +591,19 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
               <Text className={`text-xs font-semibold ${ownMessage ? "text-white/80" : "text-clinical-primary"}`}>
                 {item.senderName}{item.senderRole ? ` · ${item.senderRole}` : ""}
               </Text>
-              <Text selectable className={`mt-1 text-sm ${ownMessage ? "text-white" : "text-gray-900"}`}>
-                {item.body}
-              </Text>
+              {item.ref_type && item.ref_id ? (
+                <ChatSharedRecordCard
+                  referenceType={item.ref_type}
+                  referenceId={item.ref_id}
+                  viewerId={profile.id}
+                  body={item.body}
+                  onOpen={openSharedRecord}
+                />
+              ) : (
+                <Text selectable className={`mt-1 text-sm ${ownMessage ? "text-white" : "text-gray-900"}`}>
+                  {item.body}
+                </Text>
+              )}
               <View className="mt-1 flex-row items-center justify-end gap-2">
                 {item.delivery === "failed" ? (
                   <Pressable onPress={() => void retryMessage(item)} accessibilityRole="button">
@@ -514,6 +626,14 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         style={{ paddingBottom: Math.max(insets.bottom, 8) }}
       >
         <View className="flex-row items-end gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open message options"
+            onPress={() => setComposerMenuVisible(true)}
+            className="h-11 w-11 items-center justify-center rounded-full border border-gray-300 bg-white"
+          >
+            <Ionicons name="add" size={23} color="#1E3A5F" />
+          </Pressable>
           <AppTextInput
             value={draft}
             onChangeText={handleDraftChange}
@@ -535,6 +655,36 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         </View>
         <Text className="mt-1 self-end text-xs text-gray-400">{draft.length}/4000</Text>
       </View>
+      <Modal
+        visible={composerMenuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setComposerMenuVisible(false)}
+      >
+        <Pressable
+          className="flex-1 justify-end bg-black/30 px-4 pb-20"
+          onPress={() => setComposerMenuVisible(false)}
+        >
+          <View className="rounded-xl bg-white py-2">
+            {COMPOSER_MENU_ITEMS.map((menuItem) => (
+              <Pressable
+                key={menuItem.key}
+                onPress={() => handleComposerMenuAction(menuItem.action)}
+                className="flex-row items-center px-4 py-4"
+              >
+                <Ionicons name="attach-outline" size={20} color="#1E3A5F" />
+                <Text className="ml-3 text-sm font-medium text-gray-800">{menuItem.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
+      <ChatRecordShareModal
+        visible={shareModalVisible}
+        initialPatientId={channel?.kind === "patient" ? channel.patient_id : null}
+        onCancel={() => setShareModalVisible(false)}
+        onShare={sendSharedRecord}
+      />
     </KeyboardAvoidingView>
   );
 }
