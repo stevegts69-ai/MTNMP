@@ -2,14 +2,23 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Keyboard,
   Modal,
+  Platform,
   Pressable,
   Text,
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as Crypto from "expo-crypto";
+import * as ImagePicker from "expo-image-picker";
+import { decode } from "base64-arraybuffer";
+import {
+  begin as beginExternalActivity,
+  end as endExternalActivity,
+} from "../../lib/externalActivity";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -27,6 +36,7 @@ import { useAuthStore } from "../../store/authStore";
 import { useChatStore } from "../../store/chatStore";
 import ChatRecordShareModal from "./ChatRecordShareModal";
 import ChatSharedRecordCard, { type SharedRecordData } from "./ChatSharedRecordCard";
+import ChatPhoto from "./ChatPhoto";
 
 type Props = NativeStackScreenProps<ChatStackParamList, "ChatThread">;
 
@@ -38,17 +48,33 @@ interface MessageRow {
   body: string;
   ref_type: ChatRecordReferenceType | null;
   ref_id: string | null;
+  attachment_path: string | null;
+  attachment_type: "image" | null;
   created_at: string;
 }
 
 const PAGE_SIZE = 50;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+type PhotoPickerResult = Awaited<ReturnType<typeof ImagePicker.launchImageLibraryAsync>>;
 const COMPOSER_MENU_ITEMS = [{
   key: "share-record",
   label: "Share a record",
   action: "share-record",
+}, {
+  key: "photo",
+  label: "Photo",
+  action: "photo",
 }] as const;
 
 type ComposerMenuAction = (typeof COMPOSER_MENU_ITEMS)[number]["action"];
+
+interface PendingPhoto {
+  bytes: ArrayBuffer;
+  contentType: "image/jpeg" | "image/png" | "image/webp";
+  extension: "jpg" | "png" | "webp";
+  messageId: string;
+  uri: string;
+}
 
 function formatRole(role: string): string {
   const labels: Record<string, string> = {
@@ -76,6 +102,11 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
   const [draft, setDraft] = useState("");
   const [composerMenuVisible, setComposerMenuVisible] = useState(false);
   const [shareModalVisible, setShareModalVisible] = useState(false);
+  const [photoPreviewVisible, setPhotoPreviewVisible] = useState(false);
+  const [pendingPhoto, setPendingPhoto] = useState<PendingPhoto | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [sendingPhoto, setSendingPhoto] = useState(false);
+  const [uploadedPhotoPath, setUploadedPhotoPath] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -206,7 +237,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
 
       const { data: page, error: messageError } = await supabase
         .from("chat_messages")
-        .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, created_at")
+        .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, attachment_path, attachment_type, created_at")
         .eq("channel_id", channelId)
         .order("created_at", { ascending: false })
         .limit(PAGE_SIZE);
@@ -298,7 +329,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
       if (!oldest) return;
       const { data, error: queryError } = await supabase
         .from("chat_messages")
-        .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, created_at")
+        .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, attachment_path, attachment_type, created_at")
         .eq("channel_id", channelId)
         .lt("created_at", oldest)
         .order("created_at", { ascending: false })
@@ -332,8 +363,10 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         body: message.body,
         ref_type: message.ref_type,
         ref_id: message.ref_id,
+        attachment_path: message.attachment_path,
+        attachment_type: message.attachment_type,
       })
-      .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, created_at")
+      .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, attachment_path, attachment_type, created_at")
       .single();
     if (insertError || !data) {
       setMessages((current) => current.map((item) =>
@@ -389,6 +422,8 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
       body,
       ref_type: null,
       ref_id: null,
+      attachment_path: null,
+      attachment_type: null,
       created_at: new Date().toISOString(),
       senderName: profile.full_name,
       senderRole: formatRole(profile.role),
@@ -405,7 +440,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         sender_id: profile.id,
         body,
       })
-      .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, created_at")
+      .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, attachment_path, attachment_type, created_at")
       .single();
     if (insertError || !data) {
       setMessages((current) => current.map((item) =>
@@ -438,7 +473,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         ref_type: referenceType,
         ref_id: referenceId,
       })
-      .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, created_at")
+      .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, attachment_path, attachment_type, created_at")
       .single();
     if (insertError || !data) throw new Error("Unable to share this record.");
 
@@ -461,9 +496,180 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
     await markRead(channelId, profile.id);
   }, [channel, channelId, markRead, profile]);
 
+  const handlePhotoPickerResult = useCallback((result: PhotoPickerResult) => {
+    if (result.canceled || !result.assets[0]) return;
+
+    const asset = result.assets[0];
+    const imageTypes = {
+      "image/jpeg": { contentType: "image/jpeg", extension: "jpg" },
+      "image/png": { contentType: "image/png", extension: "png" },
+      "image/webp": { contentType: "image/webp", extension: "webp" },
+    } as const;
+    const imageType = asset.mimeType
+      ? imageTypes[asset.mimeType as keyof typeof imageTypes]
+      : undefined;
+    if (!imageType) {
+      setPhotoError("Choose a JPEG, PNG, or WebP image.");
+      return;
+    }
+    if (asset.fileSize !== undefined && asset.fileSize > MAX_PHOTO_BYTES) {
+      setPhotoError("Choose an image no larger than 5 MB.");
+      return;
+    }
+    if (!asset.base64) {
+      setPhotoError("Unable to read this photo. Please choose another image.");
+      return;
+    }
+
+    const bytes = decode(asset.base64);
+    if ((asset.fileSize ?? bytes.byteLength) > MAX_PHOTO_BYTES) {
+      setPhotoError("Choose an image no larger than 5 MB.");
+      return;
+    }
+
+    setPendingPhoto({
+      bytes,
+      contentType: imageType.contentType,
+      extension: imageType.extension,
+      messageId: Crypto.randomUUID(),
+      uri: asset.uri,
+    });
+    setUploadedPhotoPath(null);
+    setPhotoPreviewVisible(true);
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    let active = true;
+    void ImagePicker.getPendingResultAsync()
+      .then((result) => {
+        if (!active || !result) return;
+        if ("code" in result) {
+          setPhotoError("Unable to recover the selected photo. Please choose it again.");
+          return;
+        }
+        handlePhotoPickerResult(result);
+      })
+      .catch(() => {
+        if (active) {
+          setPhotoError("Unable to recover the selected photo. Please choose it again.");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [handlePhotoPickerResult]);
+
+  const pickPhoto = useCallback(async () => {
+    setPhotoError(null);
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setPhotoError("Photo library permission is required to choose a photo.");
+        return;
+      }
+
+      beginExternalActivity("photo-library-picker");
+      try {
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ["images"],
+          exif: false,
+          quality: 0.7,
+          base64: true,
+        });
+        handlePhotoPickerResult(result);
+      } finally {
+        endExternalActivity();
+      }
+    } catch {
+      setPhotoError("Unable to choose this photo. Please try again.");
+    }
+  }, [handlePhotoPickerResult]);
+
+  const sendPhoto = useCallback(async () => {
+    if (!profile || !channel || !pendingPhoto || sendingPhoto) return;
+    setSendingPhoto(true);
+    setPhotoError(null);
+    try {
+      const path = uploadedPhotoPath
+        ?? `${channel.id}/${pendingPhoto.messageId}.${pendingPhoto.extension}`;
+      if (!uploadedPhotoPath) {
+        const { error: uploadError } = await supabase.storage
+          .from("chat-attachments")
+          .upload(path, pendingPhoto.bytes, {
+            contentType: pendingPhoto.contentType,
+            upsert: false,
+          });
+        if (uploadError) throw new Error("Unable to upload photo.");
+        setUploadedPhotoPath(path);
+      }
+
+      const insertMessage = () => supabase
+        .from("chat_messages")
+        .insert({
+          id: pendingPhoto.messageId,
+          channel_id: channel.id,
+          institution_id: profile.institution_id,
+          sender_id: profile.id,
+          body: "Shared a photo",
+          attachment_path: path,
+          attachment_type: "image",
+        })
+        .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, attachment_path, attachment_type, created_at")
+        .single();
+
+      const { data: inserted, error: insertError } = await insertMessage();
+      let savedRow = inserted;
+      if (insertError || !inserted) {
+        const { data: existing } = await supabase
+          .from("chat_messages")
+          .select("id, channel_id, institution_id, sender_id, body, ref_type, ref_id, attachment_path, attachment_type, created_at")
+          .eq("id", pendingPhoto.messageId)
+          .maybeSingle();
+        if (!existing) throw new Error("Unable to send photo.");
+        savedRow = existing;
+      }
+      if (!savedRow) throw new Error("Unable to send photo.");
+
+      await logAudit({
+        userId: profile.id,
+        institutionId: profile.institution_id,
+        action: "create",
+        tableName: "chat_messages",
+        recordId: savedRow.id as string,
+      });
+      const savedMessage: ChatMessage = {
+        ...(savedRow as MessageRow),
+        senderName: profile.full_name,
+        senderRole: formatRole(profile.role),
+      };
+      setMessages((current) => [
+        savedMessage,
+        ...current.filter((item) => item.id !== savedMessage.id),
+      ]);
+      await markRead(channelId, profile.id);
+      setPhotoPreviewVisible(false);
+      setPendingPhoto(null);
+      setUploadedPhotoPath(null);
+    } catch {
+      setPhotoError("Photo could not be sent. Check your connection and try again.");
+    } finally {
+      setSendingPhoto(false);
+    }
+  }, [
+    channel,
+    channelId,
+    markRead,
+    pendingPhoto,
+    profile,
+    sendingPhoto,
+    uploadedPhotoPath,
+  ]);
+
   const handleComposerMenuAction = (action: ComposerMenuAction) => {
     setComposerMenuVisible(false);
     if (action === "share-record") setShareModalVisible(true);
+    else void pickPhoto();
   };
 
   const openSharedRecord = useCallback((record: SharedRecordData, referenceId: string) => {
@@ -563,6 +769,9 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
           <Text className="text-sm text-red-800">{error}</Text>
         </View>
       ) : null}
+      {photoError && !photoPreviewVisible ? (
+        <Text className="px-4 pt-2 text-sm text-clinical-danger">{photoError}</Text>
+      ) : null}
       <FlatList
         ref={messageListRef}
         inverted
@@ -591,7 +800,12 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
               <Text className={`text-xs font-semibold ${ownMessage ? "text-white/80" : "text-clinical-primary"}`}>
                 {item.senderName}{item.senderRole ? ` · ${item.senderRole}` : ""}
               </Text>
-              {item.ref_type && item.ref_id ? (
+              {item.attachment_type === "image" && item.attachment_path ? (
+                <ChatPhoto
+                  attachmentPath={item.attachment_path}
+                  viewerId={profile.id}
+                />
+              ) : item.ref_type && item.ref_id ? (
                 <ChatSharedRecordCard
                   referenceType={item.ref_type}
                   referenceId={item.ref_id}
@@ -664,6 +878,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         <Pressable
           className="flex-1 justify-end bg-black/30 px-4 pb-20"
           onPress={() => setComposerMenuVisible(false)}
+          style={{ paddingBottom: Math.max(insets.bottom + 16, 80) }}
         >
           <View className="rounded-xl bg-white py-2">
             {COMPOSER_MENU_ITEMS.map((menuItem) => (
@@ -685,6 +900,69 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         onCancel={() => setShareModalVisible(false)}
         onShare={sendSharedRecord}
       />
+      <Modal
+        visible={photoPreviewVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (sendingPhoto) return;
+          setPhotoPreviewVisible(false);
+          setPendingPhoto(null);
+          setUploadedPhotoPath(null);
+          setPhotoError(null);
+        }}
+      >
+        <View className="flex-1 justify-end bg-black/40">
+          <View
+            className="rounded-t-2xl bg-white px-5 pt-4"
+            style={{ paddingBottom: Math.max(insets.bottom + 16, 32) }}
+          >
+            <Text className="mb-3 text-base font-semibold text-clinical-primary">Share photo</Text>
+            {pendingPhoto ? (
+              <Image
+                source={{ uri: pendingPhoto.uri }}
+                resizeMode="contain"
+                className="h-64 w-full rounded-lg bg-gray-100"
+              />
+            ) : null}
+            <Text className="mt-4 text-center text-sm text-gray-600">
+              Photos are visible to everyone in this conversation.
+            </Text>
+            {photoError ? (
+              <Text className="mt-3 text-center text-sm text-clinical-danger">{photoError}</Text>
+            ) : null}
+            {sendingPhoto ? (
+              <View className="mt-4 flex-row items-center justify-center">
+                <ActivityIndicator color="#1E3A5F" />
+                <Text className="ml-2 text-sm text-gray-600">Sending photo…</Text>
+              </View>
+            ) : (
+              <View className="mt-4 flex-row gap-3">
+                <Pressable
+                  onPress={() => {
+                    setPhotoPreviewVisible(false);
+                    setPendingPhoto(null);
+                    setUploadedPhotoPath(null);
+                    setPhotoError(null);
+                  }}
+                  className="flex-1 items-center rounded-lg border border-gray-300 py-3"
+                >
+                  <Text className="font-medium text-gray-700">Cancel</Text>
+                </Pressable>
+                <Pressable
+                  disabled={!pendingPhoto}
+                  onPress={() => void sendPhoto()}
+                  className="flex-1 items-center rounded-lg bg-clinical-primary py-3"
+                >
+                  <Text className="font-medium text-white">
+                    {photoError ? "Retry" : "Send"}
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }

@@ -168,7 +168,7 @@ export default function ChatListScreen({ navigation }: Props) {
         channelRows.map(async (channel): Promise<ChatListItem> => {
           const { data: latestMessage, error: latestError } = await supabase
             .from("chat_messages")
-            .select("body, created_at")
+            .select("body, attachment_path, created_at")
             .eq("channel_id", channel.id)
             .order("created_at", { ascending: false })
             .limit(1)
@@ -191,7 +191,9 @@ export default function ChatListScreen({ navigation }: Props) {
           return {
             channel,
             title,
-            preview: latestMessage?.body ?? "No messages yet",
+            preview: latestMessage?.attachment_path
+              ? "Shared a photo"
+              : latestMessage?.body ?? "No messages yet",
             lastMessageAt: latestMessage?.created_at ?? null,
             unreadCount: count ?? 0,
             colleagueIds: directColleagueIdsByChannel.get(channel.id) ?? [],

@@ -41,6 +41,8 @@ export interface ChatMessage {
   body: string;
   ref_type: ChatRecordReferenceType | null;
   ref_id: string | null;
+  attachment_path: string | null;
+  attachment_type: "image" | null;
   created_at: string;
   senderName: string;
   senderRole: string;

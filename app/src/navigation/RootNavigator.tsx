@@ -1,6 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { NavigationContainer } from "@react-navigation/native";
-import { View, Text, Pressable, ActivityIndicator, AppState, AppStateStatus } from "react-native";
+import {
+  View,
+  Text,
+  Pressable,
+  ActivityIndicator,
+  AppState,
+  AppStateStatus,
+  BackHandler,
+} from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuthStore } from "../store/authStore";
 import LoginScreen from "../screens/Auth/LoginScreen";
@@ -8,6 +16,11 @@ import SignUpScreen from "../screens/Auth/SignUpScreen";
 import CompleteProfileScreen from "../screens/Auth/CompleteProfileScreen";
 import LockScreen from "../screens/Auth/LockScreen";
 import OnboardingScreen from "../screens/Onboarding/OnboardingScreen";
+import {
+  EXTERNAL_ACTIVITY_MAX_MS,
+  isInProgress,
+  subscribeToExternalActivity,
+} from "../lib/externalActivity";
 import MainTabs from "./MainTabs";
 
 const ONBOARDING_SEEN_KEY = "has_seen_onboarding";
@@ -20,6 +33,11 @@ export default function RootNavigator() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSignUp, setShowSignUp] = useState(false);
   const appState = useRef(AppState.currentState);
+  const externalActivityDepartureAt = useRef<number | null>(null);
+
+  // True only while the lock overlay is actually on screen.
+  const lockVisible =
+    !!session && !profileSetupRequired && !profileError && !showOnboarding && !unlocked;
 
   useEffect(() => {
     initialize();
@@ -44,15 +62,53 @@ export default function RootNavigator() {
   // Re-lock whenever the app leaves the foreground — this is the standard
   // clinical-app pattern: biometric gate isn't a one-time login step, it's
   // a screen lock that re-engages every time the app is backgrounded.
+  //
+  // Exception: while a system picker (e.g. the photo gallery) is open, the
+  // lock is paused for at most EXTERNAL_ACTIVITY_MAX_MS. If the user is away
+  // longer than that, the app locks on return.
   useEffect(() => {
+    const unsubscribe = subscribeToExternalActivity((expired) => {
+      if (expired) setUnlocked(false);
+    });
     const subscription = AppState.addEventListener("change", (nextState: AppStateStatus) => {
-      if (appState.current === "active" && nextState.match(/inactive|background/)) {
-        setUnlocked(false);
+      const previousState = appState.current;
+      const leavingForeground =
+        previousState === "active" && nextState.match(/inactive|background/);
+      const returningToForeground =
+        previousState.match(/inactive|background/) && nextState === "active";
+      if (leavingForeground) {
+        if (isInProgress()) {
+          externalActivityDepartureAt.current ??= Date.now();
+        } else {
+          externalActivityDepartureAt.current = null;
+          setUnlocked(false);
+        }
+      } else if (returningToForeground) {
+        const departureAt = externalActivityDepartureAt.current;
+        externalActivityDepartureAt.current = null;
+        // Only a picker pause that ran past the cap locks on return.
+        // Any other return from inactive/background must NOT lock here:
+        // either the app was already locked when it left, or it never left
+        // (e.g. the unlock prompt itself briefly toggling the app state).
+        if (departureAt !== null && Date.now() - departureAt >= EXTERNAL_ACTIVITY_MAX_MS) {
+          setUnlocked(false);
+        }
       }
       appState.current = nextState;
     });
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+      unsubscribe();
+    };
   }, []);
+
+  // While the lock is showing, swallow the Android Back button so it can't
+  // navigate the screens underneath or exit into them.
+  useEffect(() => {
+    if (!lockVisible) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => subscription.remove();
+  }, [lockVisible]);
 
   if (loading || !onboardingChecked) {
     return (
@@ -100,10 +156,27 @@ export default function RootNavigator() {
         ) : (
           <LoginScreen onGoToSignUp={() => setShowSignUp(true)} />
         )
-      ) : !unlocked ? (
-        <LockScreen onUnlock={() => setUnlocked(true)} />
       ) : (
-        <MainTabs />
+        <View style={{ flex: 1 }}>
+          {/* Kept mounted while locked so navigation state survives, but
+              hidden from touch and screen readers until unlocked. */}
+          <View
+            style={{ flex: 1 }}
+            pointerEvents={unlocked ? "auto" : "none"}
+            importantForAccessibility={unlocked ? "auto" : "no-hide-descendants"}
+            accessibilityElementsHidden={!unlocked}
+          >
+            <MainTabs />
+          </View>
+          {!unlocked ? (
+            <View
+              className="absolute inset-0"
+              style={{ zIndex: 1000, elevation: 1000 }}
+            >
+              <LockScreen onUnlock={() => setUnlocked(true)} />
+            </View>
+          ) : null}
+        </View>
       )}
     </NavigationContainer>
   );
