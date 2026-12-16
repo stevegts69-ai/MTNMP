@@ -25,6 +25,9 @@ import SettingsScreen from "../screens/Settings/SettingsScreen";
 import TumorBoardListScreen from "../screens/Monitoring/TumorBoardListScreen";
 import TumorBoardFormScreen from "../screens/Monitoring/TumorBoardFormScreen";
 import TumorBoardDetailScreen from "../screens/Monitoring/TumorBoardDetailScreen";
+import SecondOpinionListScreen from "../screens/Monitoring/SecondOpinionListScreen";
+import SecondOpinionNewScreen from "../screens/Monitoring/SecondOpinionNewScreen";
+import SecondOpinionDetailScreen from "../screens/Monitoring/SecondOpinionDetailScreen";
 import { useTheme } from "../theme/useTheme";
 
 export type PatientsStackParamList = {
@@ -32,6 +35,9 @@ export type PatientsStackParamList = {
   TumorBoards: undefined;
   TumorBoardForm: { boardId?: string } | undefined;
   TumorBoardDetail: { boardId: string };
+  SecondOpinions: undefined;
+  SecondOpinionNew: undefined;
+  SecondOpinionDetail: { requestId: string };
   NewPatient: undefined;
   PatientDetail: { patientId: string };
   PatientImaging: { patientId: string };
@@ -72,6 +78,9 @@ export default function PatientsStack() {
       <Stack.Screen name="TumorBoards" component={TumorBoardListScreen} options={{ title: "Tumor Boards" }} />
       <Stack.Screen name="TumorBoardForm" component={TumorBoardFormScreen} options={({ route }) => ({ title: route.params?.boardId ? "Edit Board" : "Schedule Board" })} />
       <Stack.Screen name="TumorBoardDetail" component={TumorBoardDetailScreen} options={{ title: "Board" }} />
+      <Stack.Screen name="SecondOpinions" component={SecondOpinionListScreen} options={{ title: "Second Opinions" }} />
+      <Stack.Screen name="SecondOpinionNew" component={SecondOpinionNewScreen} options={{ title: "New Request" }} />
+      <Stack.Screen name="SecondOpinionDetail" component={SecondOpinionDetailScreen} options={{ title: "Second Opinion" }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />
       <Stack.Screen name="NewPatient" component={NewPatientScreen} options={{ title: "New Patient" }} />
       <Stack.Screen name="PatientDetail" component={PatientDetailScreen} options={{ title: "Patient" }} />

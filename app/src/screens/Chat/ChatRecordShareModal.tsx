@@ -4,14 +4,12 @@ import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PatientPickerList, { type PatientPickerOption } from "../../components/PatientPickerList";
 import type { ChatRecordReferenceType } from "../../lib/chat";
-import { loadLatestLabReadings } from "../../lib/chatRecords";
+import {
+  CHAT_RECORD_TYPES,
+  loadChatRecordOptions,
+  type ChatRecordOption,
+} from "../../lib/chatRecords";
 import { supabase } from "../../lib/supabase";
-
-interface RecordOption {
-  id: string;
-  title: string;
-  detail: string;
-}
 
 interface Props {
   visible: boolean;
@@ -21,21 +19,6 @@ interface Props {
 }
 
 type ShareStage = "patient" | "type" | "record" | "confirm";
-
-const RECORD_TYPES: {
-  type: ChatRecordReferenceType;
-  label: string;
-  body: string;
-}[] = [
-  { type: "toxicity_alert", label: "Toxicity alert", body: "Shared a toxicity alert" },
-  { type: "lab_trend", label: "Lab trend", body: "Shared a lab trend" },
-  { type: "treatment_cycle", label: "Treatment cycle", body: "Shared a treatment cycle" },
-  { type: "discharge_checklist", label: "Discharge checklist", body: "Shared a discharge checklist" },
-];
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString();
-}
 
 export default function ChatRecordShareModal({
   visible,
@@ -48,14 +31,14 @@ export default function ChatRecordShareModal({
   const [patients, setPatients] = useState<PatientPickerOption[]>([]);
   const [patientId, setPatientId] = useState<string | null>(null);
   const [referenceType, setReferenceType] = useState<ChatRecordReferenceType | null>(null);
-  const [records, setRecords] = useState<RecordOption[]>([]);
-  const [selectedRecord, setSelectedRecord] = useState<RecordOption | null>(null);
+  const [records, setRecords] = useState<ChatRecordOption[]>([]);
+  const [selectedRecord, setSelectedRecord] = useState<ChatRecordOption | null>(null);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const selectedType = useMemo(
-    () => RECORD_TYPES.find((item) => item.type === referenceType) ?? null,
+    () => CHAT_RECORD_TYPES.find((item) => item.type === referenceType) ?? null,
     [referenceType]
   );
 
@@ -94,63 +77,7 @@ export default function ChatRecordShareModal({
     setReferenceType(type);
     setStage("record");
     try {
-      let options: RecordOption[] = [];
-      if (type === "toxicity_alert") {
-        const { data, error: queryError } = await supabase
-          .from("toxicity_alerts")
-          .select("id, event_summary, acknowledged, created_at")
-          .eq("patient_id", selectedPatientId)
-          .order("created_at", { ascending: false })
-          .limit(50);
-        if (queryError) throw queryError;
-        options = (data ?? []).map((item) => ({
-          id: item.id as string,
-          title: item.event_summary as string,
-          detail: `${item.acknowledged ? "Acknowledged" : "Not acknowledged"} · ${formatDate(item.created_at as string)}`,
-        }));
-      } else if (type === "lab_trend") {
-        const latestLabs = await loadLatestLabReadings(selectedPatientId);
-        if (latestLabs.length > 0) {
-          const latestDate = latestLabs
-            .map((reading) => reading.loggedAt)
-            .sort((first, second) => second.localeCompare(first))[0];
-          options = [{
-            id: selectedPatientId,
-            title: "Latest lab values",
-            detail: `Updated ${formatDate(latestDate)}`,
-          }];
-        }
-      } else if (type === "treatment_cycle") {
-        const { data, error: queryError } = await supabase
-          .from("treatment_logs")
-          .select("id, isotope, cycle_number, administered_date")
-          .eq("patient_id", selectedPatientId)
-          .not("cycle_number", "is", null)
-          .order("administered_date", { ascending: false, nullsFirst: false })
-          .limit(100);
-        if (queryError) throw queryError;
-        options = (data ?? []).map((item) => ({
-          id: item.id as string,
-          title: `${item.isotope} · Cycle ${item.cycle_number}`,
-          detail: item.administered_date
-            ? formatDate(item.administered_date as string)
-            : "",
-        }));
-      } else {
-        const { data, error: queryError } = await supabase
-          .from("discharge_checklists")
-          .select("id, completed_by, completed_at, dose_rate_at_discharge, dose_rate_unit")
-          .eq("patient_id", selectedPatientId)
-          .order("completed_at", { ascending: false })
-          .limit(100);
-        if (queryError) throw queryError;
-        options = (data ?? []).map((item) => ({
-          id: item.id as string,
-          title: `Completed by ${item.completed_by as string}`,
-          detail: formatDate(item.completed_at as string),
-        }));
-      }
-      setRecords(options);
+      setRecords(await loadChatRecordOptions(type, selectedPatientId));
     } catch {
       setError("Unable to load records. They may be unavailable to your account.");
     } finally {
@@ -203,7 +130,7 @@ export default function ChatRecordShareModal({
     if (stage === "type") {
       return (
         <View>
-          {RECORD_TYPES.map((item) => (
+          {CHAT_RECORD_TYPES.map((item) => (
             <Pressable
               key={item.type}
               onPress={() => void loadType(item.type)}
@@ -226,7 +153,10 @@ export default function ChatRecordShareModal({
         );
       }
       return (
-        <ScrollView className="max-h-96">
+        <ScrollView
+          className="max-h-96"
+          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) }}
+        >
           {records.map((record) => (
             <Pressable
               key={record.id}

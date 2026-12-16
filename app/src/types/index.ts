@@ -93,6 +93,58 @@ export interface TumorBoardAttendee {
   created_at: string;
 }
 
+export type ClinicalUserRole = Exclude<UserRole, "admin">;
+export type SecondOpinionUrgency = "routine" | "priority" | "urgent";
+export type SecondOpinionStatus = "open" | "claimed" | "answered" | "closed" | "cancelled";
+export type SecondOpinionRefType =
+  | "toxicity_alert"
+  | "lab_trend"
+  | "treatment_cycle"
+  | "discharge_checklist";
+export type SecondOpinionMessageKind = "opinion" | "followup";
+
+export interface SecondOpinionRequest {
+  id: string;
+  institution_id: string;
+  patient_id: string;
+  requested_by: string;
+  subject: string;
+  question: string;
+  urgency: SecondOpinionUrgency;
+  target_role: ClinicalUserRole | null;
+  status: SecondOpinionStatus;
+  assigned_to: string | null;
+  claimed_at: string | null;
+  answered_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SecondOpinionItem {
+  id: string;
+  request_id: string;
+  institution_id: string;
+  ref_type: SecondOpinionRefType;
+  ref_id: string;
+  created_at: string;
+}
+
+export interface SecondOpinionMessage {
+  id: string;
+  request_id: string;
+  institution_id: string;
+  author_id: string;
+  kind: SecondOpinionMessageKind;
+  body: string;
+  created_at: string;
+}
+
+export interface SecondOpinionItemInput {
+  ref_type: SecondOpinionRefType;
+  ref_id: string;
+}
+
 export interface ImagingRecord {
   id: string;
   patient_id: string;

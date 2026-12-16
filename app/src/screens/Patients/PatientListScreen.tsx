@@ -1,11 +1,14 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { View, Text, FlatList, Pressable, RefreshControl, Alert } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppTextInput from "../../components/AppTextInput";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
+import { countOpenSecondOpinions } from "../../lib/secondOpinions";
 import type { Patient } from "../../types";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { PatientsStackParamList } from "../../navigation/PatientsStack";
@@ -17,12 +20,16 @@ const PATIENTS_CACHE_KEY = "cached_patients_list";
 
 export default function PatientListScreen({ navigation }: Props) {
   const { tokens } = useTheme();
+  const insets = useSafeAreaInsets();
   const signOut = useAuthStore((s) => s.signOut);
+  const profile = useAuthStore((s) => s.profile);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
   const [isOffline, setIsOffline] = useState(false);
+  const [openSecondOpinionCount, setOpenSecondOpinionCount] = useState(0);
+  const [secondOpinionCountError, setSecondOpinionCountError] = useState<string | null>(null);
 
   const handleSignOut = () => {
     Alert.alert("Sign Out", "Are you sure you want to sign out?", [
@@ -87,10 +94,26 @@ export default function PatientListScreen({ navigation }: Props) {
     setRefreshing(false);
   }, []);
 
-  useEffect(() => {
-    const unsubscribe = navigation.addListener("focus", loadPatients);
-    return unsubscribe;
-  }, [navigation, loadPatients]);
+  const loadSecondOpinionCount = useCallback(async () => {
+    if (!profile) {
+      setOpenSecondOpinionCount(0);
+      setSecondOpinionCountError(null);
+      return;
+    }
+    setSecondOpinionCountError(null);
+    try {
+      setOpenSecondOpinionCount(await countOpenSecondOpinions(profile));
+    } catch (countError) {
+      setSecondOpinionCountError(
+        countError instanceof Error ? countError.message : "Something went wrong. Please try again."
+      );
+    }
+  }, [profile]);
+
+  useFocusEffect(useCallback(() => {
+    void loadPatients();
+    void loadSecondOpinionCount();
+  }, [loadPatients, loadSecondOpinionCount]));
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -129,17 +152,52 @@ export default function PatientListScreen({ navigation }: Props) {
       <AppTextInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Search by name, MRN, or cancer type"
+        placeholder="Search patients"
         className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-3 bg-clinical-card"
       />
 
-      <Pressable
-        onPress={() => navigation.navigate("TumorBoards")}
-        className="mb-3 flex-row items-center justify-center rounded-lg border border-clinical-border-strong bg-clinical-card py-3"
-      >
-        <Ionicons name="people-outline" size={18} color={tokens.primary} />
-        <Text className="ml-2 font-medium text-clinical-primary">Tumor Boards</Text>
-      </Pressable>
+      <View className="mb-3 flex-row">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Tumor Boards"
+          onPress={() => navigation.navigate("TumorBoards")}
+          className="mr-2 flex-1 items-center justify-center rounded-lg border border-clinical-border-strong bg-clinical-card px-2 py-3"
+        >
+          <Ionicons name="people-outline" size={22} color={tokens.primary} />
+          <Text
+            numberOfLines={2}
+            className="mt-1 text-center text-sm font-medium text-clinical-primary"
+          >
+            Tumor Boards
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Second Opinions, ${openSecondOpinionCount} open for me`}
+          onPress={() => navigation.navigate("SecondOpinions")}
+          className="flex-1 items-center justify-center rounded-lg border border-clinical-border-strong bg-clinical-card px-2 py-3"
+        >
+          <Ionicons name="chatbox-ellipses-outline" size={22} color={tokens.primary} />
+          <Text
+            numberOfLines={2}
+            className="mt-1 text-center text-sm font-medium text-clinical-primary"
+          >
+            Second Opinions
+          </Text>
+          {!secondOpinionCountError && openSecondOpinionCount > 0 ? (
+            <View className="absolute right-2 top-2 min-w-5 items-center rounded-full bg-clinical-primary px-1.5 py-0.5">
+              <Text className="text-[10px] font-semibold text-clinical-primary-contrast">
+                {openSecondOpinionCount > 99 ? "99+" : openSecondOpinionCount}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
+      {secondOpinionCountError ? (
+        <Text className="mb-3 text-center text-xs text-clinical-text-muted">
+          Open request count unavailable.
+        </Text>
+      ) : null}
 
       <Pressable
         onPress={() => navigation.navigate("NewPatient")}
@@ -151,6 +209,7 @@ export default function PatientListScreen({ navigation }: Props) {
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
