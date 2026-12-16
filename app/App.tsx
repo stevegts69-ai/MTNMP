@@ -40,12 +40,15 @@ import React from "react";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import RootNavigator from "./src/navigation/RootNavigator";
+import { useTheme } from "./src/theme/useTheme";
 
 function App() {
+  const { isDark } = useTheme();
+
   return (
     <SafeAreaProvider>
       <RootNavigator />
-      <StatusBar style="auto" />
+      <StatusBar style={isDark ? "light" : "dark"} />
     </SafeAreaProvider>
   );
 }

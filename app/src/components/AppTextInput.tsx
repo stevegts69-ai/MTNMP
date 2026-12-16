@@ -1,5 +1,6 @@
 import React from "react";
 import { TextInput, TextInputProps } from "react-native";
+import { useTheme } from "../theme/useTheme";
 
 /**
  * Drop-in replacement for React Native's TextInput.
@@ -13,13 +14,18 @@ import { TextInput, TextInputProps } from "react-native";
  */
 export default function AppTextInput({
   className = "",
-  placeholderTextColor = "#9CA3AF", // gray-400
+  placeholderTextColor,
+  keyboardAppearance,
   ...props
 }: TextInputProps & { className?: string }) {
+  const { isDark, tokens } = useTheme();
+
   return (
     <TextInput
-      placeholderTextColor={placeholderTextColor}
-      className={`text-gray-900 ${className}`}
+      placeholderTextColor={placeholderTextColor ?? tokens.placeholder}
+      keyboardAppearance={keyboardAppearance ?? (isDark ? "dark" : "light")}
+      selectionColor={tokens.primary}
+      className={`text-clinical-text-strongest ${className}`}
       {...props}
     />
   );

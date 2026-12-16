@@ -1,5 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, FlatList, Pressable, ActivityIndicator, Alert } from "react-native";
+import { View, Text, FlatList, Pressable, Alert } from "react-native";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
 import { logAudit } from "../../lib/audit";
@@ -124,7 +125,7 @@ export default function AdminApprovalScreen({ navigation }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -135,25 +136,25 @@ export default function AdminApprovalScreen({ navigation }: Props) {
         onPress={() => navigation.navigate("InstitutionContentManagement")}
         className="bg-clinical-primary rounded-lg py-3 items-center mb-4"
       >
-        <Text className="text-white font-medium">Manage Institution Content</Text>
+        <Text className="text-clinical-primary-contrast font-medium">Manage Institution Content</Text>
       </Pressable>
       <FlatList
         data={pending}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={
-          <Text className="text-sm font-medium text-gray-600 mb-2">
+          <Text className="text-sm font-medium text-clinical-text-secondary mb-2">
             Pending Approval ({pending.length})
           </Text>
         }
         ListEmptyComponent={
-          <Text className="text-gray-400 text-sm mb-4">No accounts awaiting approval.</Text>
+          <Text className="text-clinical-text-faint text-sm mb-4">No accounts awaiting approval.</Text>
         }
         renderItem={({ item }) => (
-          <View className="bg-clinical-card rounded-xl p-4 mb-3 border border-clinical-warn/40">
+          <View className="bg-clinical-card rounded-xl p-4 mb-3 border border-clinical-warning-border-muted">
             <Text className="text-base font-medium text-clinical-primary">
               {item.full_name}
             </Text>
-            <Text className="text-xs text-gray-500 mt-1">
+            <Text className="text-xs text-clinical-text-muted mt-1">
               {item.role} {item.credential_number ? `· ${item.credential_number}` : ""}
             </Text>
             <Pressable
@@ -162,27 +163,27 @@ export default function AdminApprovalScreen({ navigation }: Props) {
               className="bg-clinical-primary rounded-lg py-2 items-center mt-3"
             >
               {busyId === item.id ? (
-                <ActivityIndicator color="#fff" size="small" />
+                <ThemedActivityIndicator colorToken="primaryContrast" size="small" />
               ) : (
-                <Text className="text-white text-sm font-medium">Verify</Text>
+                <Text className="text-clinical-primary-contrast text-sm font-medium">Verify</Text>
               )}
             </Pressable>
           </View>
         )}
         ListFooterComponent={
           <>
-            <Text className="text-sm font-medium text-gray-600 mb-2 mt-4">
+            <Text className="text-sm font-medium text-clinical-text-secondary mb-2 mt-4">
               Active Team Members ({active.length})
             </Text>
             {active.map((v) => (
               <View
                 key={v.id}
-                className="bg-clinical-card rounded-xl p-4 mb-3 border border-gray-100"
+                className="bg-clinical-card rounded-xl p-4 mb-3 border border-clinical-border-soft"
               >
-                <Text className="text-sm font-medium text-gray-800">{v.full_name}</Text>
-                <Text className="text-xs text-gray-500 mt-1">{v.role}</Text>
+                <Text className="text-sm font-medium text-clinical-text-strong">{v.full_name}</Text>
+                <Text className="text-xs text-clinical-text-muted mt-1">{v.role}</Text>
                 {v.id === profile?.id ? (
-                  <Text className="text-xs text-gray-400 mt-2">This is you</Text>
+                  <Text className="text-xs text-clinical-text-faint mt-2">This is you</Text>
                 ) : (
                   <Pressable
                     onPress={() => handleSetActive(v, false)}
@@ -190,7 +191,7 @@ export default function AdminApprovalScreen({ navigation }: Props) {
                     className="border border-clinical-danger rounded-lg py-2 items-center mt-3"
                   >
                     {busyId === v.id ? (
-                      <ActivityIndicator color="#B3261E" size="small" />
+                      <ThemedActivityIndicator colorToken="danger" size="small" />
                     ) : (
                       <Text className="text-clinical-danger text-sm font-medium">Deactivate</Text>
                     )}
@@ -201,23 +202,23 @@ export default function AdminApprovalScreen({ navigation }: Props) {
 
             {inactive.length > 0 ? (
               <>
-                <Text className="text-sm font-medium text-gray-600 mb-2 mt-6">
+                <Text className="text-sm font-medium text-clinical-text-secondary mb-2 mt-6">
                   Deactivated ({inactive.length})
                 </Text>
                 {inactive.map((v) => (
                   <View
                     key={v.id}
-                    className="bg-gray-100 rounded-xl p-4 mb-3 border border-gray-200"
+                    className="bg-clinical-surface-alt rounded-xl p-4 mb-3 border border-clinical-border"
                   >
-                    <Text className="text-sm font-medium text-gray-500">{v.full_name}</Text>
-                    <Text className="text-xs text-gray-400 mt-1">{v.role}</Text>
+                    <Text className="text-sm font-medium text-clinical-text-muted">{v.full_name}</Text>
+                    <Text className="text-xs text-clinical-text-faint mt-1">{v.role}</Text>
                     <Pressable
                       onPress={() => handleSetActive(v, true)}
                       disabled={busyId === v.id}
                       className="border border-clinical-primary rounded-lg py-2 items-center mt-3"
                     >
                       {busyId === v.id ? (
-                        <ActivityIndicator color="#1E3A5F" size="small" />
+                        <ThemedActivityIndicator size="small" />
                       ) : (
                         <Text className="text-clinical-primary text-sm font-medium">
                           Reactivate

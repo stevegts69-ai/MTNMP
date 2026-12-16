@@ -1,14 +1,17 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, ScrollView, Pressable, ActivityIndicator, Dimensions } from "react-native";
+import { View, Text, ScrollView, Pressable, Dimensions } from "react-native";
 import { LineChart } from "react-native-chart-kit";
 import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from "react-native-svg";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { supabase } from "../../lib/supabase";
-import { ZONE_COLORS, ZONE_LABELS } from "../../lib/ketosis";
+import { getZoneColors, ZONE_LABELS } from "../../lib/ketosis";
 import type { DosimetryRecord, LabReferenceRange, LabType, MetabolicLog } from "../../types";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { PatientsStackParamList } from "../../navigation/PatientsStack";
+import { useTheme } from "../../theme/useTheme";
+import { colorToRgba, PDF_COLORS } from "../../theme/tokens";
 
 type Props = NativeStackScreenProps<PatientsStackParamList, "PatientMetabolic">;
 
@@ -24,17 +27,19 @@ const LABS: { key: LabType; title: string }[] = [
   { key: "wbc", title: "WBC" },
 ];
 
-const chartConfig = {
-  backgroundGradientFrom: "#FFFFFF",
-  backgroundGradientTo: "#FFFFFF",
-  color: (opacity = 1) => `rgba(30, 58, 95, ${opacity})`,
-  labelColor: () => "#6B7280",
-  decimalPlaces: 1,
-  propsForDots: { r: "4" },
-};
-
 export default function PatientMetabolicScreen({ route, navigation }: Props) {
   const { patientId } = route.params;
+  const { tokens } = useTheme();
+  const zoneColors = getZoneColors(tokens);
+  const chartConfig = {
+    backgroundGradientFrom: tokens.surface,
+    backgroundGradientTo: tokens.surface,
+    color: (opacity = 1) => colorToRgba(tokens.primary, opacity),
+    labelColor: () => tokens.textMuted,
+    decimalPlaces: 1,
+    propsForDots: { r: "4", fill: tokens.primary },
+    propsForBackgroundLines: { stroke: tokens.border },
+  };
   const [logs, setLogs] = useState<MetabolicLog[]>([]);
   const [referenceRanges, setReferenceRanges] = useState<LabReferenceRange[]>([]);
   const [cumulativeDose, setCumulativeDose] = useState<{ cycle: number; dose: number }[]>([]);
@@ -125,22 +130,22 @@ export default function PatientMetabolicScreen({ route, navigation }: Props) {
         <html>
           <head><meta charset="utf-8" /></head>
           <body style="font-family: -apple-system, sans-serif; padding: 24px;">
-            <h2 style="color:#1E3A5F;">Metabolic Reading History</h2>
-            <p style="color:#6B7280; font-size:12px;">
+            <h2 style="color:${PDF_COLORS.navy};">Metabolic Reading History</h2>
+            <p style="color:${PDF_COLORS.muted}; font-size:12px;">
               Descriptive tracking data only — not a clinical diagnostic report.
             </p>
             <table style="width:100%; border-collapse: collapse; margin-top: 16px;">
               <thead>
-                <tr style="background:#F7F9FA; text-align:left;">
-                  <th style="padding:8px; border-bottom:1px solid #E5E7EB;">Date</th>
-                  <th style="padding:8px; border-bottom:1px solid #E5E7EB;">Glucose (mmol/L)</th>
-                  <th style="padding:8px; border-bottom:1px solid #E5E7EB;">Ketones (mmol/L)</th>
-                  <th style="padding:8px; border-bottom:1px solid #E5E7EB;">Platelets</th>
-                  <th style="padding:8px; border-bottom:1px solid #E5E7EB;">Hemoglobin</th>
-                  <th style="padding:8px; border-bottom:1px solid #E5E7EB;">Creatinine</th>
-                  <th style="padding:8px; border-bottom:1px solid #E5E7EB;">eGFR</th>
-                  <th style="padding:8px; border-bottom:1px solid #E5E7EB;">WBC</th>
-                  <th style="padding:8px; border-bottom:1px solid #E5E7EB;">Zone</th>
+                <tr style="background:${PDF_COLORS.surface}; text-align:left;">
+                  <th style="padding:8px; border-bottom:1px solid ${PDF_COLORS.border};">Date</th>
+                  <th style="padding:8px; border-bottom:1px solid ${PDF_COLORS.border};">Glucose (mmol/L)</th>
+                  <th style="padding:8px; border-bottom:1px solid ${PDF_COLORS.border};">Ketones (mmol/L)</th>
+                  <th style="padding:8px; border-bottom:1px solid ${PDF_COLORS.border};">Platelets</th>
+                  <th style="padding:8px; border-bottom:1px solid ${PDF_COLORS.border};">Hemoglobin</th>
+                  <th style="padding:8px; border-bottom:1px solid ${PDF_COLORS.border};">Creatinine</th>
+                  <th style="padding:8px; border-bottom:1px solid ${PDF_COLORS.border};">eGFR</th>
+                  <th style="padding:8px; border-bottom:1px solid ${PDF_COLORS.border};">WBC</th>
+                  <th style="padding:8px; border-bottom:1px solid ${PDF_COLORS.border};">Zone</th>
                 </tr>
               </thead>
               <tbody>${rows}</tbody>
@@ -163,7 +168,7 @@ export default function PatientMetabolicScreen({ route, navigation }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -174,7 +179,7 @@ export default function PatientMetabolicScreen({ route, navigation }: Props) {
         onPress={() => navigation.navigate("NewMetabolicLog", { patientId })}
         className="bg-clinical-primary rounded-lg py-3 items-center mb-3"
       >
-        <Text className="text-white font-medium">+ Log Reading</Text>
+        <Text className="text-clinical-primary-contrast font-medium">+ Log Reading</Text>
       </Pressable>
 
       <Pressable
@@ -183,7 +188,7 @@ export default function PatientMetabolicScreen({ route, navigation }: Props) {
         className="border border-clinical-primary rounded-lg py-3 items-center mb-5"
       >
         {exporting ? (
-          <ActivityIndicator color="#1E3A5F" />
+          <ThemedActivityIndicator />
         ) : (
           <Text className="text-clinical-primary font-medium">Export PDF</Text>
         )}
@@ -191,7 +196,7 @@ export default function PatientMetabolicScreen({ route, navigation }: Props) {
 
       {hasChartData ? (
         <>
-          <Text className="text-sm font-medium text-gray-600 mb-2">Glucose Trend</Text>
+          <Text className="text-sm font-medium text-clinical-text-secondary mb-2">Glucose Trend</Text>
           <LineChart
             data={{ labels: chartLabels, datasets: [{ data: glucoseData }] }}
             width={screenWidth}
@@ -201,7 +206,7 @@ export default function PatientMetabolicScreen({ route, navigation }: Props) {
             style={{ borderRadius: 12, marginBottom: 20 }}
           />
 
-          <Text className="text-sm font-medium text-gray-600 mb-2">Ketones Trend</Text>
+          <Text className="text-sm font-medium text-clinical-text-secondary mb-2">Ketones Trend</Text>
           <LineChart
             data={{ labels: chartLabels, datasets: [{ data: ketonesData }] }}
             width={screenWidth}
@@ -212,20 +217,20 @@ export default function PatientMetabolicScreen({ route, navigation }: Props) {
           />
         </>
       ) : (
-        <Text className="text-gray-400 text-center mb-5">
+        <Text className="text-clinical-text-faint text-center mb-5">
           Log at least 2 readings to see trend charts.
         </Text>
       )}
 
-      <View className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
-        <Text className="text-xs text-amber-900">
+      <View className="bg-clinical-warning-surface border border-clinical-warning-border rounded-lg p-3 mb-4">
+        <Text className="text-xs text-clinical-warning-text">
           Reference bands are generic adult examples, not individualized grading. Verify them against
           institutional ranges and interpret values clinically.
         </Text>
       </View>
       {dataError ? <Text className="text-clinical-danger text-xs mb-3">{dataError}</Text> : null}
 
-      <Text className="text-sm font-medium text-gray-700 mb-2">Laboratory trends</Text>
+      <Text className="text-sm font-medium text-clinical-text-body mb-2">Laboratory trends</Text>
       {LABS.map(({ key, title }) => {
         const reference = rangeByType.get(key);
         if (!reference) return null;
@@ -238,29 +243,29 @@ export default function PatientMetabolicScreen({ route, navigation }: Props) {
         const delta = first === 0 ? null : ((latest - first) / Math.abs(first)) * 100;
 
         return (
-          <View key={key} className="bg-clinical-card rounded-lg border border-gray-100 p-3 mb-4">
+          <View key={key} className="bg-clinical-card rounded-lg border border-clinical-border-soft p-3 mb-4">
             <View className="flex-row justify-between items-center mb-2">
-              <Text className="text-sm font-semibold text-gray-800">{title}</Text>
-              <Text className="text-xs text-gray-500">{reference.unit}</Text>
+              <Text className="text-sm font-semibold text-clinical-text-strong">{title}</Text>
+              <Text className="text-xs text-clinical-text-muted">{reference.unit}</Text>
             </View>
-            <View className="flex-row justify-between items-center bg-gray-50 rounded-md px-3 py-2 mb-2">
-              <Text className="text-xs text-gray-600">Δ from baseline</Text>
+            <View className="flex-row justify-between items-center bg-clinical-surface-soft rounded-md px-3 py-2 mb-2">
+              <Text className="text-xs text-clinical-text-secondary">Δ from baseline</Text>
               <Text className="text-sm font-semibold text-clinical-primary">
                 {delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta.toFixed(1)}%`}
               </Text>
             </View>
             <LabTrendChart title={title} values={values.slice(-7)} reference={reference} />
             <View className="flex-row flex-wrap mt-2">
-              <BandLegend color="#22c55e" label="Within range" />
-              <BandLegend color="#eab308" label="Grade 1" />
-              <BandLegend color="#f97316" label="Grade 2" />
-              <BandLegend color="#ef4444" label="Grade 3+" />
+              <BandLegend color={tokens.success} label="Within range" />
+              <BandLegend color={tokens.grade1} label="Grade 1" />
+              <BandLegend color={tokens.grade2} label="Grade 2" />
+              <BandLegend color={tokens.grade3} label="Grade 3+" />
             </View>
           </View>
         );
       })}
 
-      <Text className="text-sm font-medium text-gray-700 mt-2 mb-2">
+      <Text className="text-sm font-medium text-clinical-text-body mt-2 mb-2">
         Cumulative bone-marrow dose
       </Text>
       {cumulativeDose.length > 0 ? (
@@ -274,14 +279,14 @@ export default function PatientMetabolicScreen({ route, navigation }: Props) {
           style={{ borderRadius: 8, marginBottom: 20 }}
         />
       ) : (
-        <Text className="text-xs text-gray-400 mb-5">
+        <Text className="text-xs text-clinical-text-faint mb-5">
           No bone-marrow doses are recorded in dosimetry records.
         </Text>
       )}
 
-      <Text className="text-sm font-medium text-gray-600 mb-2">History</Text>
+      <Text className="text-sm font-medium text-clinical-text-secondary mb-2">History</Text>
       {logs.length === 0 ? (
-        <Text className="text-gray-400 text-center mt-4 mb-10">No readings logged yet.</Text>
+        <Text className="text-clinical-text-faint text-center mt-4 mb-10">No readings logged yet.</Text>
       ) : (
         logs
           .slice()
@@ -289,23 +294,23 @@ export default function PatientMetabolicScreen({ route, navigation }: Props) {
           .map((log) => (
             <View
               key={log.id}
-              className="bg-clinical-card rounded-xl p-4 mb-3 border border-gray-100 flex-row justify-between items-center"
+              className="bg-clinical-card rounded-xl p-4 mb-3 border border-clinical-border-soft flex-row justify-between items-center"
             >
               <View>
-                <Text className="text-sm text-gray-800">
+                <Text className="text-sm text-clinical-text-strong">
                   {new Date(log.logged_at).toLocaleDateString()}
                 </Text>
-                <Text className="text-xs text-gray-500 mt-1">
+                <Text className="text-xs text-clinical-text-muted mt-1">
                   Glucose: {log.glucose_mmol_l ?? "—"} · Ketones: {log.ketones_mmol_l ?? "—"}
                 </Text>
               </View>
               {log.ketosis_zone ? (
                 <View
                   className="px-3 py-1 rounded-full"
-                  style={{ backgroundColor: ZONE_COLORS[log.ketosis_zone] + "20" }}
+                  style={{ backgroundColor: `${zoneColors[log.ketosis_zone]}20` }}
                 >
                   <Text
-                    style={{ color: ZONE_COLORS[log.ketosis_zone] }}
+                    style={{ color: zoneColors[log.ketosis_zone] }}
                     className="text-xs font-medium"
                   >
                     {ZONE_LABELS[log.ketosis_zone]}
@@ -329,6 +334,7 @@ function LabTrendChart({
   values: { date: string; value: number }[];
   reference: LabReferenceRange;
 }) {
+  const { tokens } = useTheme();
   const [flaggedPoint, setFlaggedPoint] = useState<string | null>(null);
   const plot = { left: 48, right: BAND_CHART_WIDTH - 12, top: 14, bottom: BAND_CHART_HEIGHT - 30 };
   const candidates = [
@@ -351,17 +357,17 @@ function LabTrendChart({
   const getBands = () => {
     if (reference.abnormal_direction === "low") {
       return [
-        { low: domainMin, high: reference.grade3_threshold, color: "#ef4444" },
-        { low: reference.grade3_threshold, high: reference.grade2_threshold, color: "#f97316" },
-        { low: reference.grade2_threshold, high: reference.grade1_threshold, color: "#eab308" },
-        { low: reference.grade1_threshold, high: reference.normal_high, color: "#22c55e" },
+        { low: domainMin, high: reference.grade3_threshold, color: tokens.grade3 },
+        { low: reference.grade3_threshold, high: reference.grade2_threshold, color: tokens.grade2 },
+        { low: reference.grade2_threshold, high: reference.grade1_threshold, color: tokens.grade1 },
+        { low: reference.grade1_threshold, high: reference.normal_high, color: tokens.success },
       ];
     }
     return [
-      { low: reference.normal_low, high: reference.normal_high, color: "#22c55e" },
-      { low: reference.normal_high, high: reference.grade2_threshold, color: "#eab308" },
-      { low: reference.grade2_threshold, high: reference.grade3_threshold, color: "#f97316" },
-      { low: reference.grade3_threshold, high: domainMax, color: "#ef4444" },
+      { low: reference.normal_low, high: reference.normal_high, color: tokens.success },
+      { low: reference.normal_high, high: reference.grade2_threshold, color: tokens.grade1 },
+      { low: reference.grade2_threshold, high: reference.grade3_threshold, color: tokens.grade2 },
+      { low: reference.grade3_threshold, high: domainMax, color: tokens.grade3 },
     ];
   };
   const linePoints = values.map((point, index) => `${x(index)},${y(point.value)}`).join(" ");
@@ -389,14 +395,14 @@ function LabTrendChart({
         })}
         {yLabels.map((value, index) => (
           <React.Fragment key={index}>
-            <Line x1={plot.left} y1={y(value)} x2={plot.right} y2={y(value)} stroke="#d1d5db" strokeWidth={1} />
-            <SvgText x={plot.left - 5} y={y(value) + 3} textAnchor="end" fontSize={9} fill="#6b7280">
+            <Line x1={plot.left} y1={y(value)} x2={plot.right} y2={y(value)} stroke={tokens.borderStrong} strokeWidth={1} />
+            <SvgText x={plot.left - 5} y={y(value) + 3} textAnchor="end" fontSize={9} fill={tokens.textMuted}>
               {value.toPrecision(3)}
             </SvgText>
           </React.Fragment>
         ))}
         {values.length > 1 ? (
-          <Polyline points={linePoints} fill="none" stroke="#1e3a5f" strokeWidth={2.5} />
+          <Polyline points={linePoints} fill="none" stroke={tokens.primary} strokeWidth={2.5} />
         ) : null}
         {values.map((point, index) => {
           const isGrade2Plus =
@@ -410,7 +416,7 @@ function LabTrendChart({
                 cx={x(index)}
                 cy={y(point.value)}
                 r={isGrade2Plus ? 5 : 3.5}
-                fill={isGrade2Plus ? "#b91c1c" : "#1e3a5f"}
+                fill={isGrade2Plus ? tokens.danger : tokens.primary}
                 onPress={
                   isGrade2Plus
                     ? () => setFlaggedPoint(flaggedPoint === key ? null : key)
@@ -423,14 +429,14 @@ function LabTrendChart({
                   y={y(point.value) - 6}
                   fontSize={12}
                   fontWeight="bold"
-                  fill="#b91c1c"
+                  fill={tokens.danger}
                   onPress={() => setFlaggedPoint(flaggedPoint === key ? null : key)}
                 >
                   !
                 </SvgText>
               ) : null}
               {(values.length <= 4 || index === 0 || index === values.length - 1) ? (
-                <SvgText x={x(index)} y={plot.bottom + 17} textAnchor="middle" fontSize={8} fill="#6b7280">
+                <SvgText x={x(index)} y={plot.bottom + 17} textAnchor="middle" fontSize={8} fill={tokens.textMuted}>
                   {new Date(point.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                 </SvgText>
               ) : null}
@@ -445,8 +451,8 @@ function LabTrendChart({
           const threshold = reference.grade2_threshold;
           const comparator = reference.abnormal_direction === "low" ? "<" : ">";
           return point ? (
-            <View className="bg-red-50 border border-red-200 rounded-md px-3 py-2 mt-1">
-              <Text className="text-xs text-red-800">
+            <View className="bg-clinical-danger-surface border border-clinical-danger-border rounded-md px-3 py-2 mt-1">
+              <Text className="text-xs text-clinical-danger-text">
                 {new Date(point.date).toLocaleDateString()}: {point.value} {reference.unit} crossed the Grade 2 threshold ({comparator} {threshold} {reference.unit}).
               </Text>
             </View>
@@ -461,7 +467,7 @@ function BandLegend({ color, label }: { color: string; label: string }) {
   return (
     <View className="flex-row items-center mr-3 mb-1">
       <View style={{ width: 8, height: 8, backgroundColor: color }} className="rounded-sm mr-1" />
-      <Text className="text-[10px] text-gray-500">{label}</Text>
+      <Text className="text-[10px] text-clinical-text-muted">{label}</Text>
     </View>
   );
 }

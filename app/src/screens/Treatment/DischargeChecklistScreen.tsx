@@ -1,11 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "../../components/AppTextInput";
 import { logAudit } from "../../lib/audit";
 import { supabase } from "../../lib/supabase";
@@ -188,7 +183,7 @@ export default function DischargeChecklistScreen({ route }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -196,17 +191,17 @@ export default function DischargeChecklistScreen({ route }: Props) {
   return (
     <ScrollView className="flex-1 bg-clinical-bg px-5 pt-4" keyboardShouldPersistTaps="handled">
       <Text className="text-lg font-semibold text-clinical-primary mb-1">Discharge Checklist</Text>
-      <Text className="text-xs text-gray-500 mb-4">
+      <Text className="text-xs text-clinical-text-muted mb-4">
         Uses the institution-configured checklist for the selected isotope.
       </Text>
 
       {cycles.length === 0 ? (
-        <Text className="text-sm text-gray-500 py-8 text-center">
+        <Text className="text-sm text-clinical-text-muted py-8 text-center">
           No treatment cycles are recorded for this patient.
         </Text>
       ) : (
         <>
-          <Text className="text-xs font-medium text-gray-600 mb-2">Treatment cycle</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-2">Treatment cycle</Text>
           <View className="flex-row flex-wrap mb-4">
             {cycles.map((cycle) => (
               <Pressable
@@ -215,10 +210,10 @@ export default function DischargeChecklistScreen({ route }: Props) {
                 className={`px-3 py-2 mr-2 mb-2 rounded-lg border ${
                   cycle.id === selectedCycleId
                     ? "bg-clinical-primary border-clinical-primary"
-                    : "bg-clinical-card border-gray-300"
+                    : "bg-clinical-card border-clinical-border-strong"
                 }`}
               >
-                <Text className={cycle.id === selectedCycleId ? "text-white text-xs" : "text-gray-700 text-xs"}>
+                <Text className={cycle.id === selectedCycleId ? "text-clinical-primary-contrast text-xs" : "text-clinical-text-body text-xs"}>
                   C{cycle.cycle_number} · {cycle.isotope} · {cycle.administered_date ?? "date not recorded"}
                 </Text>
               </Pressable>
@@ -226,17 +221,17 @@ export default function DischargeChecklistScreen({ route }: Props) {
           </View>
 
           {completed ? (
-            <View className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4">
-              <Text className="text-sm font-medium text-green-800">
+            <View className="bg-clinical-success-surface border border-clinical-success-border rounded-lg p-3 mb-4">
+              <Text className="text-sm font-medium text-clinical-success-text">
                 A discharge checklist is already on file for this cycle.
               </Text>
             </View>
           ) : null}
 
           {templateMissing ? (
-            <View className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
-              <Text className="text-sm font-semibold text-amber-900">Checklist not on file</Text>
-              <Text className="text-xs text-amber-900 mt-1">
+            <View className="bg-clinical-warning-surface border border-clinical-warning-border rounded-lg p-4 mb-4">
+              <Text className="text-sm font-semibold text-clinical-warning-text">Checklist not on file</Text>
+              <Text className="text-xs text-clinical-warning-text mt-1">
                 This institution has not configured an approved {selectedCycle?.isotope} checklist. No checklist items have been generated.
               </Text>
             </View>
@@ -248,43 +243,43 @@ export default function DischargeChecklistScreen({ route }: Props) {
               onPress={() => toggleItem(index)}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: item.checked }}
-              className="flex-row items-start bg-clinical-card border border-gray-100 rounded-lg p-3 mb-2"
+              className="flex-row items-start bg-clinical-card border border-clinical-border-soft rounded-lg p-3 mb-2"
             >
-              <View className={`w-5 h-5 border rounded mr-3 items-center justify-center ${item.checked ? "bg-clinical-primary border-clinical-primary" : "border-gray-400"}`}>
-                {item.checked ? <Text className="text-white text-xs">✓</Text> : null}
+              <View className={`w-5 h-5 border rounded mr-3 items-center justify-center ${item.checked ? "bg-clinical-primary border-clinical-primary" : "border-clinical-border-muted"}`}>
+                {item.checked ? <Text className="text-clinical-primary-contrast text-xs">✓</Text> : null}
               </View>
-              <Text className="text-sm text-gray-700 flex-1">{item.item}</Text>
+              <Text className="text-sm text-clinical-text-body flex-1">{item.item}</Text>
             </Pressable>
           ))}
 
           {!templateMissing && !completed ? (
             <>
-              <Text className="text-xs font-medium text-gray-600 mt-4 mb-1">Dose rate at discharge (as recorded)</Text>
+              <Text className="text-xs font-medium text-clinical-text-secondary mt-4 mb-1">Dose rate at discharge (as recorded)</Text>
               <View className="flex-row">
                 <AppTextInput
                   value={doseRate}
                   onChangeText={setDoseRate}
                   keyboardType="decimal-pad"
                   placeholder="Optional value"
-                  className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card flex-1 mr-2"
+                  className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card flex-1 mr-2"
                 />
                 <AppTextInput
                   value={doseRateUnit}
                   onChangeText={setDoseRateUnit}
                   placeholder="Unit"
-                  className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card w-28"
+                  className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card w-28"
                 />
               </View>
 
-              <Text className="text-xs font-medium text-gray-600 mb-1">Completed by</Text>
+              <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Completed by</Text>
               <AppTextInput
                 value={completedBy}
                 onChangeText={setCompletedBy}
                 placeholder="Type full name to confirm completion"
                 autoCapitalize="words"
-                className="border-b-2 border-gray-500 rounded-none px-2 py-3 mb-4 bg-transparent"
+                className="border-b-2 border-clinical-text-muted rounded-none px-2 py-3 mb-4 bg-transparent"
               />
-              <Text className="text-[10px] text-gray-400 mb-4">
+              <Text className="text-[10px] text-clinical-text-faint mb-4">
                 Typed name serves as the completion confirmation. Checked items will be attributed to this name.
               </Text>
 
@@ -292,9 +287,9 @@ export default function DischargeChecklistScreen({ route }: Props) {
               <Pressable
                 onPress={handleSave}
                 disabled={saving || items.length === 0 || items.some((item) => !item.checked) || !completedBy.trim()}
-                className={`rounded-lg py-3 items-center mb-10 ${items.length > 0 && items.every((item) => item.checked) && completedBy.trim() ? "bg-clinical-primary" : "bg-gray-400"}`}
+                className={`rounded-lg py-3 items-center mb-10 ${items.length > 0 && items.every((item) => item.checked) && completedBy.trim() ? "bg-clinical-primary" : "bg-clinical-text-faint"}`}
               >
-                {saving ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-medium">Complete and Save Checklist</Text>}
+                {saving ? <ThemedActivityIndicator colorToken="primaryContrast" /> : <Text className="text-clinical-primary-contrast font-medium">Complete and Save Checklist</Text>}
               </Pressable>
             </>
           ) : null}

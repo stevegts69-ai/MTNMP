@@ -1,13 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  ScrollView,
-  Alert,
-  Image,
-} from "react-native";
+import { View, Text, Pressable, ScrollView, Alert, Image } from "react-native";
 import AppTextInput from "../../components/AppTextInput";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
@@ -167,8 +160,8 @@ export default function NewImagingScreen({ route, navigation }: Props) {
           {picked.fileType === "PNG" || picked.fileType === "JPEG" ? (
             <Image source={{ uri: picked.uri }} className="w-full h-40 rounded-lg mb-2" resizeMode="cover" />
           ) : (
-            <View className="bg-gray-100 rounded-lg h-24 items-center justify-center mb-2">
-              <Text className="text-gray-500 text-xs">{picked.name}</Text>
+            <View className="bg-clinical-surface-alt rounded-lg h-24 items-center justify-center mb-2">
+              <Text className="text-clinical-text-muted text-xs">{picked.name}</Text>
             </View>
           )}
           <Pressable onPress={() => setPicked(null)}>
@@ -179,22 +172,22 @@ export default function NewImagingScreen({ route, navigation }: Props) {
         <View className="flex-row mb-4">
           <Pressable
             onPress={pickImage}
-            className="flex-1 bg-clinical-card border border-gray-300 rounded-lg py-4 items-center mr-2"
+            className="flex-1 bg-clinical-card border border-clinical-border-strong rounded-lg py-4 items-center mr-2"
           >
             <Text className="text-clinical-primary font-medium">Choose Image</Text>
-            <Text className="text-xs text-gray-400 mt-1">PNG / JPEG</Text>
+            <Text className="text-xs text-clinical-text-faint mt-1">PNG / JPEG</Text>
           </Pressable>
           <Pressable
             onPress={pickDocument}
-            className="flex-1 bg-clinical-card border border-gray-300 rounded-lg py-4 items-center ml-2"
+            className="flex-1 bg-clinical-card border border-clinical-border-strong rounded-lg py-4 items-center ml-2"
           >
             <Text className="text-clinical-primary font-medium">Choose File</Text>
-            <Text className="text-xs text-gray-400 mt-1">DICOM / other</Text>
+            <Text className="text-xs text-clinical-text-faint mt-1">DICOM / other</Text>
           </Pressable>
         </View>
       )}
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Scan Type</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Scan Type</Text>
       <View className="flex-row flex-wrap mb-4">
         {SCAN_TYPES.map((type) => (
           <Pressable
@@ -203,31 +196,31 @@ export default function NewImagingScreen({ route, navigation }: Props) {
             className={`px-4 py-2 rounded-lg mr-2 mb-2 border ${
               scanType === type
                 ? "bg-clinical-primary border-clinical-primary"
-                : "bg-clinical-card border-gray-300"
+                : "bg-clinical-card border-clinical-border-strong"
             }`}
           >
-            <Text className={scanType === type ? "text-white" : "text-gray-700"}>
+            <Text className={scanType === type ? "text-clinical-primary-contrast" : "text-clinical-text-body"}>
               {type.replace("_", "/")}
             </Text>
           </Pressable>
         ))}
       </View>
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Scan Date</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Scan Date</Text>
       <AppTextInput
         value={scanDate}
         onChangeText={setScanDate}
         placeholder="YYYY-MM-DD"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
       />
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Notes</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Notes</Text>
       <AppTextInput
         value={notes}
         onChangeText={setNotes}
         placeholder="Optional"
         multiline
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card h-20"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card h-20"
       />
 
       {error ? <Text className="text-clinical-danger text-sm mb-3">{error}</Text> : null}
@@ -236,10 +229,10 @@ export default function NewImagingScreen({ route, navigation }: Props) {
         onPress={handleUpload}
         disabled={uploading || !picked}
         className={`rounded-lg py-3 items-center mb-10 ${
-          uploading || !picked ? "bg-gray-300" : "bg-clinical-primary"
+          uploading || !picked ? "bg-clinical-border-strong" : "bg-clinical-primary"
         }`}
       >
-        {uploading ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-medium">Upload</Text>}
+        {uploading ? <ThemedActivityIndicator colorToken="primaryContrast" /> : <Text className="text-clinical-primary-contrast font-medium">Upload</Text>}
       </Pressable>
     </ScrollView>
   );

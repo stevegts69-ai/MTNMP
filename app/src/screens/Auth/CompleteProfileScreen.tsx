@@ -1,15 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AppTextInput from "../../components/AppTextInput";
 import { supabase } from "../../lib/supabase";
@@ -102,21 +93,21 @@ export default function CompleteProfileScreen() {
           <Text className="text-2xl font-semibold text-clinical-primary mb-2">
             Complete Your Profile
           </Text>
-          <Text className="text-sm text-gray-500 mb-8">
+          <Text className="text-sm text-clinical-text-muted mb-8">
             Add your institution details to finish creating your account. An admin must verify
             your credentials before you can record patient data.
           </Text>
 
-          <Text className="text-xs font-medium text-gray-600 mb-1">Full Name</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Full Name</Text>
           <AppTextInput
             value={fullName}
             onChangeText={setFullName}
             placeholder="Dr. Jane Doe"
             autoCapitalize="words"
-            className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+            className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
           />
 
-          <Text className="text-xs font-medium text-gray-600 mb-1">Role</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Role</Text>
           <View className="flex-row flex-wrap mb-4">
             {SIGNUP_ROLES.map((option) => (
               <Pressable
@@ -125,25 +116,25 @@ export default function CompleteProfileScreen() {
                 className={`px-4 py-2 rounded-lg mr-2 mb-2 border ${
                   role === option.value
                     ? "bg-clinical-primary border-clinical-primary"
-                    : "bg-clinical-card border-gray-300"
+                    : "bg-clinical-card border-clinical-border-strong"
                 }`}
               >
-                <Text className={role === option.value ? "text-white" : "text-gray-700"}>
+                <Text className={role === option.value ? "text-clinical-primary-contrast" : "text-clinical-text-body"}>
                   {option.label}
                 </Text>
               </Pressable>
             ))}
           </View>
 
-          <Text className="text-xs font-medium text-gray-600 mb-1">Institution Invite Code</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Institution Invite Code</Text>
           <AppTextInput
             value={inviteCode}
             onChangeText={setInviteCode}
             autoCapitalize="characters"
             placeholder="e.g. TESTHOSP-2026"
-            className="border border-gray-300 rounded-lg px-4 py-3 mb-2 bg-clinical-card"
+            className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-2 bg-clinical-card"
           />
-          <Text className="text-xs text-gray-400 mb-4">
+          <Text className="text-xs text-clinical-text-faint mb-4">
             Get this from your institution's admin.
           </Text>
 
@@ -156,12 +147,12 @@ export default function CompleteProfileScreen() {
               className={`w-5 h-5 rounded border mr-3 mt-0.5 items-center justify-center ${
                 agreedToTerms
                   ? "bg-clinical-primary border-clinical-primary"
-                  : "border-gray-400"
+                  : "border-clinical-border-muted"
               }`}
             >
-              {agreedToTerms ? <Text className="text-white text-xs">✓</Text> : null}
+              {agreedToTerms ? <Text className="text-clinical-primary-contrast text-xs">✓</Text> : null}
             </Pressable>
-            <Text className="text-xs text-gray-600 flex-1 leading-5">
+            <Text className="text-xs text-clinical-text-secondary flex-1 leading-5">
               I agree to the{" "}
               <Text
                 className="text-clinical-primary font-medium"
@@ -186,13 +177,13 @@ export default function CompleteProfileScreen() {
             onPress={handleCompleteProfile}
             disabled={submitting || !agreedToTerms}
             className={`rounded-lg py-3 items-center mt-2 ${
-              agreedToTerms ? "bg-clinical-primary" : "bg-gray-400"
+              agreedToTerms ? "bg-clinical-primary" : "bg-clinical-text-faint"
             }`}
           >
             {submitting ? (
-              <ActivityIndicator color="#fff" />
+              <ThemedActivityIndicator colorToken="primaryContrast" />
             ) : (
-              <Text className="text-white font-medium">Complete Profile</Text>
+              <Text className="text-clinical-primary-contrast font-medium">Complete Profile</Text>
             )}
           </Pressable>
         </ScrollView>

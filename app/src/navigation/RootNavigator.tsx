@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import { NavigationContainer } from "@react-navigation/native";
 import {
   View,
   Text,
   Pressable,
-  ActivityIndicator,
   AppState,
   AppStateStatus,
   BackHandler,
 } from "react-native";
+import { NavigationContainer, DefaultTheme, type Theme } from "@react-navigation/native";
+import { vars } from "nativewind";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuthStore } from "../store/authStore";
 import LoginScreen from "../screens/Auth/LoginScreen";
@@ -22,10 +22,16 @@ import {
   subscribeToExternalActivity,
 } from "../lib/externalActivity";
 import MainTabs from "./MainTabs";
+import { themeCssVariables } from "../theme/tokens";
+import { useTheme } from "../theme/useTheme";
+import { useThemeStore } from "../store/themeStore";
+import ThemedActivityIndicator from "../components/ThemedActivityIndicator";
 
 const ONBOARDING_SEEN_KEY = "has_seen_onboarding";
 
 export default function RootNavigator() {
+  const { tokens, isDark } = useTheme();
+  const hydrateTheme = useThemeStore((state) => state.hydrate);
   const { session, loading, profileError, profileSetupRequired, initialize, signOut } =
     useAuthStore();
   const [unlocked, setUnlocked] = useState(false);
@@ -42,6 +48,10 @@ export default function RootNavigator() {
   useEffect(() => {
     initialize();
   }, [initialize]);
+
+  useEffect(() => {
+    void hydrateTheme();
+  }, [hydrateTheme]);
 
   // Onboarding shows once ever, on first launch — not tied to login state,
   // so it's the very first thing anyone sees, before they even reach the
@@ -112,14 +122,18 @@ export default function RootNavigator() {
 
   if (loading || !onboardingChecked) {
     return (
-      <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+      <View style={[{ flex: 1 }, vars(themeCssVariables(tokens))]} className="items-center justify-center bg-clinical-bg">
+        <ThemedActivityIndicator />
       </View>
     );
   }
 
   if (session && profileSetupRequired) {
-    return <CompleteProfileScreen />;
+    return (
+      <View style={[{ flex: 1 }, vars(themeCssVariables(tokens))]}>
+        <CompleteProfileScreen />
+      </View>
+    );
   }
 
   // Signed in, but their profile couldn't be created/found — most likely
@@ -128,56 +142,75 @@ export default function RootNavigator() {
   // error instead.
   if (session && profileError) {
     return (
-      <View className="flex-1 items-center justify-center bg-clinical-bg px-8">
+      <View
+        style={[{ flex: 1 }, vars(themeCssVariables(tokens))]}
+        className="items-center justify-center bg-clinical-bg px-8"
+      >
         <Text className="text-lg font-semibold text-clinical-primary mb-2">
           Account setup incomplete
         </Text>
-        <Text className="text-sm text-gray-600 text-center mb-6">{profileError}</Text>
+        <Text className="text-sm text-clinical-text-secondary text-center mb-6">{profileError}</Text>
         <Pressable
           onPress={() => signOut()}
           className="bg-clinical-primary rounded-lg px-6 py-3"
         >
-          <Text className="text-white font-medium">Sign Out</Text>
+          <Text className="text-clinical-primary-contrast font-medium">Sign Out</Text>
         </Pressable>
       </View>
     );
   }
 
   return (
-    <NavigationContainer>
-      {showOnboarding ? (
-        <OnboardingScreen onComplete={completeOnboarding} />
-      ) : !session ? (
-        showSignUp ? (
-          <SignUpScreen
-            onSignedUp={() => setShowSignUp(false)}
-            onBackToLogin={() => setShowSignUp(false)}
-          />
+    <View style={[{ flex: 1 }, vars(themeCssVariables(tokens))]}>
+      <NavigationContainer
+        theme={{
+          ...DefaultTheme,
+          dark: isDark,
+          colors: {
+            ...DefaultTheme.colors,
+            primary: tokens.primary,
+            background: tokens.bg,
+            card: tokens.surface,
+            text: tokens.text,
+            border: tokens.border,
+            notification: tokens.danger,
+          },
+        } satisfies Theme}
+      >
+        {showOnboarding ? (
+          <OnboardingScreen onComplete={completeOnboarding} />
+        ) : !session ? (
+          showSignUp ? (
+            <SignUpScreen
+              onSignedUp={() => setShowSignUp(false)}
+              onBackToLogin={() => setShowSignUp(false)}
+            />
+          ) : (
+            <LoginScreen onGoToSignUp={() => setShowSignUp(true)} />
+          )
         ) : (
-          <LoginScreen onGoToSignUp={() => setShowSignUp(true)} />
-        )
-      ) : (
-        <View style={{ flex: 1 }}>
-          {/* Kept mounted while locked so navigation state survives, but
+          <View style={{ flex: 1 }}>
+            {/* Kept mounted while locked so navigation state survives, but
               hidden from touch and screen readers until unlocked. */}
-          <View
-            style={{ flex: 1 }}
-            pointerEvents={unlocked ? "auto" : "none"}
-            importantForAccessibility={unlocked ? "auto" : "no-hide-descendants"}
-            accessibilityElementsHidden={!unlocked}
-          >
-            <MainTabs />
-          </View>
-          {!unlocked ? (
             <View
-              className="absolute inset-0"
-              style={{ zIndex: 1000, elevation: 1000 }}
+              style={{ flex: 1 }}
+              pointerEvents={unlocked ? "auto" : "none"}
+              importantForAccessibility={unlocked ? "auto" : "no-hide-descendants"}
+              accessibilityElementsHidden={!unlocked}
             >
-              <LockScreen onUnlock={() => setUnlocked(true)} />
+              <MainTabs />
             </View>
-          ) : null}
-        </View>
-      )}
-    </NavigationContainer>
+            {!unlocked ? (
+              <View
+                className="absolute inset-0"
+                style={{ zIndex: 1000, elevation: 1000 }}
+              >
+                <LockScreen onUnlock={() => setUnlocked(true)} />
+              </View>
+            ) : null}
+          </View>
+        )}
+      </NavigationContainer>
+    </View>
   );
 }

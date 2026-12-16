@@ -1,4 +1,5 @@
 import type { KetosisZone } from "../types";
+import type { ThemeTokens } from "../theme/tokens";
 
 /**
  * Computes a descriptive ketosis zone indicator from glucose and ketone readings.
@@ -24,11 +25,13 @@ export function computeKetosisZone(
   return "yellow";
 }
 
-export const ZONE_COLORS: Record<KetosisZone, string> = {
-  green: "#2E7D6B",
-  yellow: "#C9A227",
-  red: "#B3261E",
-};
+export function getZoneColors(tokens: ThemeTokens): Record<KetosisZone, string> {
+  return {
+    green: tokens.success,
+    yellow: tokens.warning,
+    red: tokens.danger,
+  };
+}
 
 export const ZONE_LABELS: Record<KetosisZone, string> = {
   green: "In range",

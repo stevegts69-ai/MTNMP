@@ -1,11 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "../../components/AppTextInput";
 import { logAudit } from "../../lib/audit";
 import { summarizeRecist, percentChangeFromFirst } from "../../lib/responseAssessment";
@@ -166,7 +161,7 @@ export default function ResponseAssessmentScreen({ route }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -186,25 +181,25 @@ export default function ResponseAssessmentScreen({ route }: Props) {
         />
       </View>
 
-      <Text className="text-sm font-semibold text-gray-700 mb-2">Add lesion measurement</Text>
+      <Text className="text-sm font-semibold text-clinical-text-body mb-2">Add lesion measurement</Text>
       <AppTextInput
         value={lesionLabel}
         onChangeText={setLesionLabel}
         placeholder="Lesion label"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-3 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-3 bg-clinical-card"
       />
       <AppTextInput
         value={timepointDate}
         onChangeText={setTimepointDate}
         placeholder="YYYY-MM-DD"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-3 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-3 bg-clinical-card"
       />
       <AppTextInput
         value={measurement}
         onChangeText={setMeasurement}
         keyboardType="decimal-pad"
         placeholder={method === "RECIST_1_1" ? "Diameter (mm)" : "SUVmax"}
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-3 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-3 bg-clinical-card"
       />
 
       {method === "RECIST_1_1" ? (
@@ -222,11 +217,11 @@ export default function ResponseAssessmentScreen({ route }: Props) {
       />
 
       {method === "PERCIST" ? (
-        <View className="bg-sky-50 border border-sky-200 rounded-lg p-3 mb-3">
-          <Text className="text-xs text-sky-900">
+        <View className="bg-clinical-info-surface-cool border border-clinical-info-border rounded-lg p-3 mb-3">
+          <Text className="text-xs text-clinical-info-text-strong">
             SUVmax is shown as a value trend only. It does not automatically determine a formal PERCIST category.
           </Text>
-          <Text className="text-xs font-medium text-gray-700 mt-3 mb-2">
+          <Text className="text-xs font-medium text-clinical-text-body mt-3 mb-2">
             Optional physician-entered PERCIST category
           </Text>
           <View className="flex-row flex-wrap">
@@ -239,10 +234,10 @@ export default function ResponseAssessmentScreen({ route }: Props) {
                 className={`px-3 py-2 rounded-md border mr-2 mb-2 ${
                   manualPercistCategory === category
                     ? "bg-clinical-primary border-clinical-primary"
-                    : "bg-white border-gray-300"
+                    : "bg-clinical-card border-clinical-border-strong"
                 }`}
               >
-                <Text className={manualPercistCategory === category ? "text-white text-xs" : "text-gray-700 text-xs"}>
+                <Text className={manualPercistCategory === category ? "text-clinical-primary-contrast text-xs" : "text-clinical-text-body text-xs"}>
                   {category}
                 </Text>
               </Pressable>
@@ -261,7 +256,7 @@ export default function ResponseAssessmentScreen({ route }: Props) {
         onChangeText={setNotes}
         placeholder="Notes (optional)"
         multiline
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-3 bg-clinical-card h-20"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-3 bg-clinical-card h-20"
       />
       {error ? <Text className="text-clinical-danger text-sm mb-3">{error}</Text> : null}
       <Pressable
@@ -269,7 +264,7 @@ export default function ResponseAssessmentScreen({ route }: Props) {
         disabled={saving}
         className="bg-clinical-primary rounded-lg py-3 items-center mb-6"
       >
-        {saving ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-medium">Save Measurement</Text>}
+        {saving ? <ThemedActivityIndicator colorToken="primaryContrast" /> : <Text className="text-clinical-primary-contrast font-medium">Save Measurement</Text>}
       </Pressable>
 
       {method === "RECIST_1_1" ? (
@@ -280,7 +275,7 @@ export default function ResponseAssessmentScreen({ route }: Props) {
         {method === "RECIST_1_1" ? "Target lesion history" : "SUVmax value trends"}
       </Text>
       {lesionGroups.length === 0 ? (
-        <Text className="text-sm text-gray-400 text-center py-8">
+        <Text className="text-sm text-clinical-text-faint text-center py-8">
           No {method === "RECIST_1_1" ? "RECIST" : "PERCIST"} measurements recorded yet.
         </Text>
       ) : (
@@ -294,35 +289,35 @@ export default function ResponseAssessmentScreen({ route }: Props) {
           const change = percentChangeFromFirst(values);
 
           return (
-            <View key={label} className="bg-clinical-card border border-gray-100 rounded-lg p-4 mb-3">
+            <View key={label} className="bg-clinical-card border border-clinical-border-soft rounded-lg p-4 mb-3">
               <View className="flex-row justify-between items-start mb-2">
-                <Text className="text-sm font-semibold text-gray-800 flex-1">{label}</Text>
+                <Text className="text-sm font-semibold text-clinical-text-strong flex-1">{label}</Text>
                 {method === "PERCIST" ? (
                   <Text className="text-xs text-clinical-primary">Value trend {formatChange(change)}</Text>
                 ) : null}
               </View>
               {method === "PERCIST" && sorted.length > 0 ? (
-                <Text className="text-xs text-gray-600 mb-2">
+                <Text className="text-xs text-clinical-text-secondary mb-2">
                   SUVmax: {sorted[0].suv_max} → {sorted[sorted.length - 1].suv_max}, {formatChange(change)}
                 </Text>
               ) : null}
               {sorted.map((item, index) => (
-                <View key={item.id} className="flex-row justify-between items-center border-t border-gray-100 py-2">
+                <View key={item.id} className="flex-row justify-between items-center border-t border-clinical-border-soft py-2">
                   <View className="flex-1">
-                    <Text className="text-xs text-gray-600">{item.timepoint_date}</Text>
-                    <Text className="text-xs text-gray-800 mt-0.5">
+                    <Text className="text-xs text-clinical-text-secondary">{item.timepoint_date}</Text>
+                    <Text className="text-xs text-clinical-text-strong mt-0.5">
                       {method === "RECIST_1_1" ? `${item.measurement_mm} mm` : `SUVmax ${item.suv_max}`}
                       {method === "RECIST_1_1" && item.is_target_lesion ? " · Target" : ""}
                     </Text>
                     {item.manual_percist_category ? (
-                      <Text className="text-xs text-sky-800 mt-1">
+                      <Text className="text-xs text-clinical-info-text mt-1">
                         Physician-entered PERCIST: {item.manual_percist_category}
                       </Text>
                     ) : null}
-                    {item.notes ? <Text className="text-xs text-gray-500 mt-1">{item.notes}</Text> : null}
+                    {item.notes ? <Text className="text-xs text-clinical-text-muted mt-1">{item.notes}</Text> : null}
                   </View>
                   <View className="items-end">
-                    <Text className="text-xs text-gray-500">
+                    <Text className="text-xs text-clinical-text-muted">
                       {index === 0 ? "Baseline" : `${formatChange(percentChangeFromFirst(values.slice(0, index + 1)))} from first`}
                     </Text>
                     {item.is_new_lesion ? <NewLesionBadge /> : null}
@@ -349,27 +344,27 @@ function RecistSummary({
   return (
     <View className="mb-6">
       <Text className="text-base font-semibold text-clinical-primary mb-2">RECIST 1.1 summary</Text>
-      <Text className="text-[11px] text-gray-500 mb-3">
+      <Text className="text-[11px] text-clinical-text-muted mb-3">
         Computed from recorded target-lesion diameter sums, baseline, nadir, and new-lesion flags. Verify raw measurements before interpretation.
       </Text>
       {summaries.map((summary) => (
         <View
           key={summary.date}
-          className={`rounded-lg border p-3 mb-2 ${summary.hasNewLesion ? "bg-red-50 border-red-300" : "bg-clinical-card border-gray-100"}`}
+          className={`rounded-lg border p-3 mb-2 ${summary.hasNewLesion ? "bg-clinical-danger-surface border-clinical-danger-border-strong" : "bg-clinical-card border-clinical-border-soft"}`}
         >
           {summary.hasNewLesion ? (
-            <Text className="text-xs text-red-800 font-semibold mb-1">NEW LESION — RECIST category overridden to PD</Text>
+            <Text className="text-xs text-clinical-danger-text font-semibold mb-1">NEW LESION — RECIST category overridden to PD</Text>
           ) : null}
-          <Text className="text-sm font-semibold text-gray-800">
+          <Text className="text-sm font-semibold text-clinical-text-strong">
             {summary.date} · {summary.category}
           </Text>
-          <Text className="text-xs text-gray-600 mt-1">
+          <Text className="text-xs text-clinical-text-secondary mt-1">
             Target diameter sum: {summary.targetLesionSum.toFixed(1)} mm · Change from baseline: {formatChange(summary.percentChangeFromBaseline)}
           </Text>
         </View>
       ))}
       {records.some((record) => record.is_new_lesion) ? (
-        <Text className="text-[11px] text-red-700">
+        <Text className="text-[11px] text-clinical-danger-text-strong">
           A recorded new lesion overrides the computed RECIST category at and after its timepoint.
         </Text>
       ) : null}
@@ -384,10 +379,10 @@ function MethodButton({ active, label, onPress }: { active: boolean; label: stri
       accessibilityRole="radio"
       accessibilityState={{ selected: active }}
       className={`px-4 py-2 rounded-lg mr-2 border ${
-        active ? "bg-clinical-primary border-clinical-primary" : "bg-clinical-card border-gray-300"
+        active ? "bg-clinical-primary border-clinical-primary" : "bg-clinical-card border-clinical-border-strong"
       }`}
     >
-      <Text className={active ? "text-white text-sm" : "text-gray-700 text-sm"}>{label}</Text>
+      <Text className={active ? "text-clinical-primary-contrast text-sm" : "text-clinical-text-body text-sm"}>{label}</Text>
     </Pressable>
   );
 }
@@ -410,18 +405,18 @@ function CheckRow({
       accessibilityState={{ checked }}
       className="flex-row items-center mb-3"
     >
-      <View className={`w-5 h-5 rounded border mr-2 items-center justify-center ${checked ? "bg-clinical-primary border-clinical-primary" : "border-gray-400"}`}>
-        {checked ? <Text className="text-white text-xs">✓</Text> : null}
+      <View className={`w-5 h-5 rounded border mr-2 items-center justify-center ${checked ? "bg-clinical-primary border-clinical-primary" : "border-clinical-border-muted"}`}>
+        {checked ? <Text className="text-clinical-primary-contrast text-xs">✓</Text> : null}
       </View>
-      <Text className={`text-xs ${danger ? "font-semibold text-red-700" : "text-gray-700"}`}>{label}</Text>
+      <Text className={`text-xs ${danger ? "font-semibold text-clinical-danger-text-strong" : "text-clinical-text-body"}`}>{label}</Text>
     </Pressable>
   );
 }
 
 function NewLesionBadge() {
   return (
-    <View className="bg-red-100 border border-red-300 rounded px-2 py-1 mt-1">
-      <Text className="text-[10px] font-bold text-red-800">NEW LESION</Text>
+    <View className="bg-clinical-danger-surface-strong border border-clinical-danger-border-strong rounded px-2 py-1 mt-1">
+      <Text className="text-[10px] font-bold text-clinical-danger-text">NEW LESION</Text>
     </View>
   );
 }

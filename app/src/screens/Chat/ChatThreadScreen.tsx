@@ -1,16 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  KeyboardAvoidingView,
-  Keyboard,
-  Modal,
-  Platform,
-  Pressable,
-  Text,
-  View,
-} from "react-native";
+import { FlatList, Image, KeyboardAvoidingView, Keyboard, Modal, Platform, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Crypto from "expo-crypto";
 import * as ImagePicker from "expo-image-picker";
@@ -37,6 +27,8 @@ import { useChatStore } from "../../store/chatStore";
 import ChatRecordShareModal from "./ChatRecordShareModal";
 import ChatSharedRecordCard, { type SharedRecordData } from "./ChatSharedRecordCard";
 import ChatPhoto from "./ChatPhoto";
+import { useTheme } from "../../theme/useTheme";
+import { colorToRgba } from "../../theme/tokens";
 
 type Props = NativeStackScreenProps<ChatStackParamList, "ChatThread">;
 
@@ -91,6 +83,7 @@ function formatMessageTime(value: string): string {
 }
 
 export default function ChatThreadScreen({ route, navigation }: Props) {
+  const { tokens } = useTheme();
   const { channelId } = route.params;
   const headerHeight = useHeaderHeight();
   const insets = useSafeAreaInsets();
@@ -727,7 +720,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
               accessibilityLabel="Add colleague"
               onPress={() => navigation.navigate("ChatColleaguePicker", { channelId })}
             >
-              <Ionicons name="person-add-outline" size={21} color="#1E3A5F" />
+              <Ionicons name="person-add-outline" size={21} color={tokens.primary} />
             </Pressable>
           ) : null}
         </View>
@@ -748,7 +741,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -760,13 +753,13 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
       keyboardVerticalOffset={headerHeight}
     >
       {typingName ? (
-        <Text className="px-4 pt-2 text-xs text-gray-500">
+        <Text className="px-4 pt-2 text-xs text-clinical-text-muted">
           Dr. {typingName} is typing…
         </Text>
       ) : null}
       {error ? (
-        <View className="mx-4 mt-3 rounded-lg border border-red-200 bg-red-50 p-3">
-          <Text className="text-sm text-red-800">{error}</Text>
+        <View className="mx-4 mt-3 rounded-lg border border-clinical-danger-border bg-clinical-danger-surface p-3">
+          <Text className="text-sm text-clinical-danger-text">{error}</Text>
         </View>
       ) : null}
       {photoError && !photoPreviewVisible ? (
@@ -783,21 +776,24 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         ListFooterComponent={
           hasMore ? (
             <Pressable onPress={loadOlder} disabled={loadingOlder} className="items-center py-4">
-              {loadingOlder ? <ActivityIndicator color="#1E3A5F" /> : <Text className="text-xs font-semibold text-clinical-primary">Load older messages</Text>}
+              {loadingOlder ? <ThemedActivityIndicator /> : <Text className="text-xs font-semibold text-clinical-primary">Load older messages</Text>}
             </Pressable>
           ) : null
         }
         ListEmptyComponent={
           <View className="items-center px-8 py-12">
-            <Text className="text-sm text-gray-500">No messages yet.</Text>
+            <Text className="text-sm text-clinical-text-muted">No messages yet.</Text>
           </View>
         }
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, flexGrow: 1 }}
         renderItem={({ item }) => {
           const ownMessage = item.sender_id === profile.id;
           return (
-            <View className={`mb-3 max-w-[88%] rounded-lg border px-3 py-2 ${ownMessage ? "self-end border-clinical-primary bg-clinical-primary" : "self-start border-gray-200 bg-white"}`}>
-              <Text className={`text-xs font-semibold ${ownMessage ? "text-white/80" : "text-clinical-primary"}`}>
+            <View className={`mb-3 max-w-[88%] rounded-lg border px-3 py-2 ${ownMessage ? "self-end border-clinical-primary bg-clinical-chat-mine" : "self-start border-clinical-border bg-clinical-chat-theirs"}`}>
+              <Text
+                className="text-xs font-semibold"
+                style={{ color: ownMessage ? colorToRgba(tokens.bubbleMineText, 0.8) : tokens.primary }}
+              >
                 {item.senderName}{item.senderRole ? ` · ${item.senderRole}` : ""}
               </Text>
               {item.attachment_type === "image" && item.attachment_path ? (
@@ -814,19 +810,31 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
                   onOpen={openSharedRecord}
                 />
               ) : (
-                <Text selectable className={`mt-1 text-sm ${ownMessage ? "text-white" : "text-gray-900"}`}>
+                <Text
+                  selectable
+                  className="mt-1 text-sm"
+                  style={{ color: ownMessage ? tokens.bubbleMineText : tokens.bubbleTheirsText }}
+                >
                   {item.body}
                 </Text>
               )}
               <View className="mt-1 flex-row items-center justify-end gap-2">
                 {item.delivery === "failed" ? (
                   <Pressable onPress={() => void retryMessage(item)} accessibilityRole="button">
-                    <Text className="text-xs font-semibold text-red-600">Failed, tap to retry</Text>
+                    <Text className="text-xs font-semibold text-clinical-danger-text-medium">Failed, tap to retry</Text>
                   </Pressable>
                 ) : item.delivery === "sending" ? (
-                  <Text className={`text-xs ${ownMessage ? "text-white/70" : "text-gray-400"}`}>Sending...</Text>
+                  <Text
+                    className="text-xs"
+                    style={{ color: ownMessage ? colorToRgba(tokens.bubbleMineText, 0.7) : tokens.textFaint }}
+                  >
+                    Sending...
+                  </Text>
                 ) : null}
-                <Text className={`text-xs ${ownMessage ? "text-white/70" : "text-gray-400"}`}>
+                <Text
+                  className="text-xs"
+                  style={{ color: ownMessage ? colorToRgba(tokens.bubbleMineText, 0.7) : tokens.textFaint }}
+                >
                   {formatMessageTime(item.created_at)}
                 </Text>
               </View>
@@ -836,7 +844,7 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
       />
 
       <View
-        className="border-t border-gray-200 bg-white px-3 pt-2"
+        className="border-t border-clinical-border bg-clinical-card px-3 pt-2"
         style={{ paddingBottom: Math.max(insets.bottom, 8) }}
       >
         <View className="flex-row items-end gap-2">
@@ -844,9 +852,9 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
             accessibilityRole="button"
             accessibilityLabel="Open message options"
             onPress={() => setComposerMenuVisible(true)}
-            className="h-11 w-11 items-center justify-center rounded-full border border-gray-300 bg-white"
+            className="h-11 w-11 items-center justify-center rounded-full border border-clinical-border-strong bg-clinical-card"
           >
-            <Ionicons name="add" size={23} color="#1E3A5F" />
+            <Ionicons name="add" size={23} color={tokens.primary} />
           </Pressable>
           <AppTextInput
             value={draft}
@@ -855,19 +863,19 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
             maxLength={4000}
             textAlignVertical="top"
             placeholder="Write a message"
-            className="max-h-28 min-h-11 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+            className="max-h-28 min-h-11 flex-1 rounded-lg border border-clinical-border-strong bg-clinical-card px-3 py-2 text-sm"
           />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Send message"
             disabled={!draft.trim() || draft.length > 4000}
             onPress={() => void sendMessage()}
-            className={`h-11 w-11 items-center justify-center rounded-full ${draft.trim() ? "bg-clinical-primary" : "bg-gray-300"}`}
+            className={`h-11 w-11 items-center justify-center rounded-full ${draft.trim() ? "bg-clinical-primary" : "bg-clinical-border-strong"}`}
           >
-            <Ionicons name="send" size={17} color="#FFFFFF" />
+            <Ionicons name="send" size={17} color={tokens.primaryContrast} />
           </Pressable>
         </View>
-        <Text className="mt-1 self-end text-xs text-gray-400">{draft.length}/4000</Text>
+        <Text className="mt-1 self-end text-xs text-clinical-text-faint">{draft.length}/4000</Text>
       </View>
       <Modal
         visible={composerMenuVisible}
@@ -876,19 +884,19 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
         onRequestClose={() => setComposerMenuVisible(false)}
       >
         <Pressable
-          className="flex-1 justify-end bg-black/30 px-4 pb-20"
+          className="flex-1 justify-end bg-clinical-overlay-soft px-4 pb-20"
           onPress={() => setComposerMenuVisible(false)}
           style={{ paddingBottom: Math.max(insets.bottom + 16, 80) }}
         >
-          <View className="rounded-xl bg-white py-2">
+          <View className="rounded-xl bg-clinical-card py-2">
             {COMPOSER_MENU_ITEMS.map((menuItem) => (
               <Pressable
                 key={menuItem.key}
                 onPress={() => handleComposerMenuAction(menuItem.action)}
                 className="flex-row items-center px-4 py-4"
               >
-                <Ionicons name="attach-outline" size={20} color="#1E3A5F" />
-                <Text className="ml-3 text-sm font-medium text-gray-800">{menuItem.label}</Text>
+                <Ionicons name="attach-outline" size={20} color={tokens.primary} />
+                <Text className="ml-3 text-sm font-medium text-clinical-text-strong">{menuItem.label}</Text>
               </Pressable>
             ))}
           </View>
@@ -912,9 +920,9 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
           setPhotoError(null);
         }}
       >
-        <View className="flex-1 justify-end bg-black/40">
+        <View className="flex-1 justify-end bg-clinical-overlay">
           <View
-            className="rounded-t-2xl bg-white px-5 pt-4"
+            className="rounded-t-2xl bg-clinical-card px-5 pt-4"
             style={{ paddingBottom: Math.max(insets.bottom + 16, 32) }}
           >
             <Text className="mb-3 text-base font-semibold text-clinical-primary">Share photo</Text>
@@ -922,10 +930,10 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
               <Image
                 source={{ uri: pendingPhoto.uri }}
                 resizeMode="contain"
-                className="h-64 w-full rounded-lg bg-gray-100"
+                className="h-64 w-full rounded-lg bg-clinical-surface-alt"
               />
             ) : null}
-            <Text className="mt-4 text-center text-sm text-gray-600">
+            <Text className="mt-4 text-center text-sm text-clinical-text-secondary">
               Photos are visible to everyone in this conversation.
             </Text>
             {photoError ? (
@@ -933,8 +941,8 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
             ) : null}
             {sendingPhoto ? (
               <View className="mt-4 flex-row items-center justify-center">
-                <ActivityIndicator color="#1E3A5F" />
-                <Text className="ml-2 text-sm text-gray-600">Sending photo…</Text>
+                <ThemedActivityIndicator />
+                <Text className="ml-2 text-sm text-clinical-text-secondary">Sending photo…</Text>
               </View>
             ) : (
               <View className="mt-4 flex-row gap-3">
@@ -945,16 +953,16 @@ export default function ChatThreadScreen({ route, navigation }: Props) {
                     setUploadedPhotoPath(null);
                     setPhotoError(null);
                   }}
-                  className="flex-1 items-center rounded-lg border border-gray-300 py-3"
+                  className="flex-1 items-center rounded-lg border border-clinical-border-strong py-3"
                 >
-                  <Text className="font-medium text-gray-700">Cancel</Text>
+                  <Text className="font-medium text-clinical-text-body">Cancel</Text>
                 </Pressable>
                 <Pressable
                   disabled={!pendingPhoto}
                   onPress={() => void sendPhoto()}
                   className="flex-1 items-center rounded-lg bg-clinical-primary py-3"
                 >
-                  <Text className="font-medium text-white">
+                  <Text className="font-medium text-clinical-primary-contrast">
                     {photoError ? "Retry" : "Send"}
                   </Text>
                 </Pressable>

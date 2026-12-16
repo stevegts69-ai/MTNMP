@@ -1,12 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  KeyboardAvoidingView,
-  Pressable,
-  Text,
-  View,
-} from "react-native";
+import { FlatList, KeyboardAvoidingView, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -23,6 +17,7 @@ import {
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
 import { useChatStore } from "../../store/chatStore";
+import { useTheme } from "../../theme/useTheme";
 
 type Props = NativeStackScreenProps<ChatStackParamList, "ChatColleaguePicker">;
 
@@ -44,6 +39,7 @@ function displayRole(role: string): string {
 
 export default function ChatColleaguePickerScreen({ route, navigation }: Props) {
   const { channelId } = route.params;
+  const { tokens } = useTheme();
   const headerHeight = useHeaderHeight();
   const insets = useSafeAreaInsets();
   const profile = useAuthStore((state) => state.profile);
@@ -142,16 +138,16 @@ export default function ChatColleaguePickerScreen({ route, navigation }: Props) 
         placeholder="Search colleagues by name"
         autoCapitalize="words"
         autoCorrect={false}
-        className="mb-3 rounded-lg border border-gray-300 bg-white px-4 py-3"
+        className="mb-3 rounded-lg border border-clinical-border-strong bg-clinical-card px-4 py-3"
       />
       {error ? (
-        <View className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3">
-          <Text className="text-sm text-red-800">{error}</Text>
+        <View className="mb-3 rounded-lg border border-clinical-danger-border bg-clinical-danger-surface p-3">
+          <Text className="text-sm text-clinical-danger-text">{error}</Text>
         </View>
       ) : null}
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#1E3A5F" />
+          <ThemedActivityIndicator />
         </View>
       ) : (
         <FlatList
@@ -159,7 +155,7 @@ export default function ChatColleaguePickerScreen({ route, navigation }: Props) 
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
-            <Text className="mt-8 text-center text-sm text-gray-500">
+            <Text className="mt-8 text-center text-sm text-clinical-text-muted">
               {error ? "" : "No colleagues found."}
             </Text>
           }
@@ -167,25 +163,25 @@ export default function ChatColleaguePickerScreen({ route, navigation }: Props) 
             <Pressable
               disabled={busyId !== null}
               onPress={() => void selectColleague(item)}
-              className="mb-2 min-h-16 flex-row items-center rounded-lg border border-gray-200 bg-white px-4 py-3"
+              className="mb-2 min-h-16 flex-row items-center rounded-lg border border-clinical-border bg-clinical-card px-4 py-3"
             >
-              <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-clinical-primary/10">
+              <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-clinical-primary-surface">
                 {busyId === item.id ? (
-                  <ActivityIndicator size="small" color="#1E3A5F" />
+                  <ThemedActivityIndicator size="small" />
                 ) : (
-                  <Ionicons name="person-outline" size={19} color="#1E3A5F" />
+                  <Ionicons name="person-outline" size={19} color={tokens.primary} />
                 )}
               </View>
               <View className="flex-1">
                 <View className="flex-row items-center">
-                  <Text className="text-sm font-semibold text-gray-900">{item.full_name}</Text>
+                  <Text className="text-sm font-semibold text-clinical-text-strongest">{item.full_name}</Text>
                   {onlineUserIds.includes(item.id) ? (
-                    <View className="ml-2 h-2 w-2 rounded-full bg-emerald-500" />
+                    <View className="ml-2 h-2 w-2 rounded-full bg-clinical-online" />
                   ) : null}
                 </View>
-                <Text className="mt-1 text-xs text-gray-500">{displayRole(item.role)}</Text>
+                <Text className="mt-1 text-xs text-clinical-text-muted">{displayRole(item.role)}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={17} color="#9CA3AF" />
+              <Ionicons name="chevron-forward" size={17} color={tokens.textFaint} />
             </Pressable>
           )}
           contentContainerStyle={{ paddingBottom: 24 }}

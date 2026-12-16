@@ -1,12 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AppTextInput from "../../components/AppTextInput";
 import { logAudit } from "../../lib/audit";
@@ -235,7 +229,7 @@ export default function InstitutionContentManagementScreen() {
         <Text className="text-base font-semibold text-clinical-primary text-center">
           Admin access required
         </Text>
-        <Text className="text-sm text-gray-500 text-center mt-2">
+        <Text className="text-sm text-clinical-text-muted text-center mt-2">
           This screen is available only to credential-verified institution admins.
         </Text>
       </SafeAreaView>
@@ -248,7 +242,7 @@ export default function InstitutionContentManagementScreen() {
         <Text className="text-xl font-semibold text-clinical-primary mb-1">
           Institution Content
         </Text>
-        <Text className="text-xs text-gray-500 mb-5">
+        <Text className="text-xs text-clinical-text-muted mb-5">
           Manage the institution-owned discharge contact and documentation templates.
         </Text>
         {loadError ? <Text className="text-sm text-clinical-danger mb-4">{loadError}</Text> : null}
@@ -259,7 +253,7 @@ export default function InstitutionContentManagementScreen() {
             value={emergencyName}
             onChangeText={setEmergencyName}
             placeholder="Contact name"
-            className="border border-gray-300 rounded-lg px-4 py-3 mb-3 bg-clinical-card"
+            className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-3 bg-clinical-card"
           />
           <FieldLabel label="Emergency phone" />
           <AppTextInput
@@ -267,7 +261,7 @@ export default function InstitutionContentManagementScreen() {
             onChangeText={setEmergencyPhone}
             keyboardType="phone-pad"
             placeholder="Phone number"
-            className="border border-gray-300 rounded-lg px-4 py-3 mb-3 bg-clinical-card"
+            className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-3 bg-clinical-card"
           />
           <FieldLabel label="After-hours phone" />
           <AppTextInput
@@ -275,18 +269,18 @@ export default function InstitutionContentManagementScreen() {
             onChangeText={setAfterHoursPhone}
             keyboardType="phone-pad"
             placeholder="After-hours number"
-            className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+            className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
           />
           <SaveButton label="Save Emergency Contacts" saving={savingContacts} onPress={saveContacts} />
         </Section>
 
         <Section title="Discharge checklist templates">
           <IsotopeSelector isotope={isotope} setIsotope={setIsotope} />
-          <Text className="text-xs text-gray-500 mb-3">
+          <Text className="text-xs text-clinical-text-muted mb-3">
             Enter only the items approved by your institution's discharge protocol.
           </Text>
           {loadingChecklist ? (
-            <ActivityIndicator color="#1E3A5F" />
+            <ThemedActivityIndicator />
           ) : (
             <>
               {checklistItems.map((item, index) => (
@@ -297,13 +291,13 @@ export default function InstitutionContentManagementScreen() {
                       setChecklistItems((current) => current.map((entry, i) => i === index ? value : entry))
                     }
                     placeholder={`Checklist item ${index + 1}`}
-                    className="flex-1 border border-gray-300 rounded-lg px-3 py-3 bg-clinical-card"
+                    className="flex-1 border border-clinical-border-strong rounded-lg px-3 py-3 bg-clinical-card"
                   />
                   <Pressable
                     onPress={() => setChecklistItems((current) => current.filter((_, i) => i !== index))}
                     accessibilityRole="button"
                     accessibilityLabel={`Remove checklist item ${index + 1}`}
-                    className="w-12 h-12 ml-2 items-center justify-center rounded-lg border border-gray-300 bg-white"
+                    className="w-12 h-12 ml-2 items-center justify-center rounded-lg border border-clinical-border-strong bg-clinical-card"
                   >
                     <Text className="text-clinical-danger text-lg">×</Text>
                   </Pressable>
@@ -327,16 +321,16 @@ export default function InstitutionContentManagementScreen() {
               <Pressable
                 key={option.value}
                 onPress={() => setLanguage(option.value)}
-                className={`px-4 py-2 mr-2 rounded-lg border ${language === option.value ? "bg-clinical-primary border-clinical-primary" : "bg-clinical-card border-gray-300"}`}
+                className={`px-4 py-2 mr-2 rounded-lg border ${language === option.value ? "bg-clinical-primary border-clinical-primary" : "bg-clinical-card border-clinical-border-strong"}`}
               >
-                <Text className={language === option.value ? "text-white text-xs" : "text-gray-700 text-xs"}>
+                <Text className={language === option.value ? "text-clinical-primary-contrast text-xs" : "text-clinical-text-body text-xs"}>
                   {option.label}
                 </Text>
               </Pressable>
             ))}
           </View>
           {loadingInstructions ? (
-            <ActivityIndicator color="#1E3A5F" />
+            <ThemedActivityIndicator />
           ) : (
             <>
               <AppTextInput
@@ -345,7 +339,7 @@ export default function InstitutionContentManagementScreen() {
                 placeholder="Enter institution-approved instructions in plain text"
                 multiline
                 textAlignVertical="top"
-                className="border border-gray-300 rounded-lg px-4 py-3 mb-3 bg-clinical-card min-h-48"
+                className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-3 bg-clinical-card min-h-48"
               />
               <SaveButton label="Save Instruction Template" saving={savingInstructions} onPress={saveInstructions} />
             </>
@@ -359,7 +353,7 @@ export default function InstitutionContentManagementScreen() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
+    <View className="bg-clinical-card border border-clinical-border rounded-lg p-4 mb-4">
       <Text className="text-base font-semibold text-clinical-primary mb-4">{title}</Text>
       {children}
     </View>
@@ -367,7 +361,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function FieldLabel({ label }: { label: string }) {
-  return <Text className="text-xs font-medium text-gray-600 mb-1">{label}</Text>;
+  return <Text className="text-xs font-medium text-clinical-text-secondary mb-1">{label}</Text>;
 }
 
 function SaveButton({ label, saving, onPress }: { label: string; saving: boolean; onPress: () => void }) {
@@ -377,7 +371,7 @@ function SaveButton({ label, saving, onPress }: { label: string; saving: boolean
       disabled={saving}
       className="bg-clinical-primary rounded-lg py-3 items-center mb-1"
     >
-      {saving ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-medium">{label}</Text>}
+      {saving ? <ThemedActivityIndicator colorToken="primaryContrast" /> : <Text className="text-clinical-primary-contrast font-medium">{label}</Text>}
     </Pressable>
   );
 }
@@ -395,9 +389,9 @@ function IsotopeSelector({
         <Pressable
           key={option.value}
           onPress={() => setIsotope(option.value)}
-          className={`px-3 py-2 mr-2 mb-2 rounded-lg border ${isotope === option.value ? "bg-clinical-primary border-clinical-primary" : "bg-clinical-card border-gray-300"}`}
+          className={`px-3 py-2 mr-2 mb-2 rounded-lg border ${isotope === option.value ? "bg-clinical-primary border-clinical-primary" : "bg-clinical-card border-clinical-border-strong"}`}
         >
-          <Text className={isotope === option.value ? "text-white text-xs" : "text-gray-700 text-xs"}>
+          <Text className={isotope === option.value ? "text-clinical-primary-contrast text-xs" : "text-clinical-text-body text-xs"}>
             {option.label}
           </Text>
         </Pressable>

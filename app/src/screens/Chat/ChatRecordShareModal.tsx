@@ -1,12 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ChatRecordReferenceType } from "../../lib/chat";
 import { loadLatestLabReadings } from "../../lib/chatRecords";
@@ -197,7 +191,7 @@ export default function ChatRecordShareModal({
   const renderBody = () => {
     if (stage === "patient") {
       if (loading) {
-        return <ActivityIndicator color="#1E3A5F" />;
+        return <ThemedActivityIndicator />;
       }
       return (
         <ScrollView className="max-h-96">
@@ -208,13 +202,13 @@ export default function ChatRecordShareModal({
                 setPatientId(patient.id);
                 setStage("type");
               }}
-              className="border-b border-gray-100 px-4 py-3"
+              className="border-b border-clinical-border-soft px-4 py-3"
             >
-              <Text className="text-sm font-medium text-gray-800">{patient.full_name}</Text>
+              <Text className="text-sm font-medium text-clinical-text-strong">{patient.full_name}</Text>
             </Pressable>
           ))}
           {patients.length === 0 ? (
-            <Text className="px-4 py-5 text-center text-sm text-gray-500">No patient records available.</Text>
+            <Text className="px-4 py-5 text-center text-sm text-clinical-text-muted">No patient records available.</Text>
           ) : null}
         </ScrollView>
       );
@@ -227,9 +221,9 @@ export default function ChatRecordShareModal({
             <Pressable
               key={item.type}
               onPress={() => void loadType(item.type)}
-              className="border-b border-gray-100 px-4 py-4"
+              className="border-b border-clinical-border-soft px-4 py-4"
             >
-              <Text className="text-sm font-medium text-gray-800">{item.label}</Text>
+              <Text className="text-sm font-medium text-clinical-text-strong">{item.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -240,8 +234,8 @@ export default function ChatRecordShareModal({
       if (loading) {
         return (
           <View className="items-center py-6">
-            <ActivityIndicator color="#1E3A5F" />
-            <Text className="mt-2 text-xs text-gray-500">Loading records…</Text>
+            <ThemedActivityIndicator />
+            <Text className="mt-2 text-xs text-clinical-text-muted">Loading records…</Text>
           </View>
         );
       }
@@ -254,14 +248,14 @@ export default function ChatRecordShareModal({
                 setSelectedRecord(record);
                 setStage("confirm");
               }}
-              className="border-b border-gray-100 px-4 py-3"
+              className="border-b border-clinical-border-soft px-4 py-3"
             >
-              <Text className="text-sm font-medium text-gray-800">{record.title}</Text>
-              {record.detail ? <Text className="mt-1 text-xs text-gray-500">{record.detail}</Text> : null}
+              <Text className="text-sm font-medium text-clinical-text-strong">{record.title}</Text>
+              {record.detail ? <Text className="mt-1 text-xs text-clinical-text-muted">{record.detail}</Text> : null}
             </Pressable>
           ))}
           {records.length === 0 ? (
-            <Text className="px-4 py-5 text-center text-sm text-gray-500">No records available to share.</Text>
+            <Text className="px-4 py-5 text-center text-sm text-clinical-text-muted">No records available to share.</Text>
           ) : null}
         </ScrollView>
       );
@@ -269,18 +263,18 @@ export default function ChatRecordShareModal({
 
     return (
       <View className="px-4 py-5">
-        <Text className="text-sm text-gray-500">Message</Text>
+        <Text className="text-sm text-clinical-text-muted">Message</Text>
         <Text className="mt-1 text-base font-semibold text-clinical-primary">{selectedType?.body}</Text>
-        <Text className="mt-4 text-sm text-gray-700">{selectedRecord?.title}</Text>
+        <Text className="mt-4 text-sm text-clinical-text-body">{selectedRecord?.title}</Text>
         {selectedRecord?.detail ? (
-          <Text className="mt-1 text-xs text-gray-500">{selectedRecord.detail}</Text>
+          <Text className="mt-1 text-xs text-clinical-text-muted">{selectedRecord.detail}</Text>
         ) : null}
         <Pressable
           disabled={submitting}
           onPress={() => void confirmShare()}
           className="mt-5 items-center rounded-lg bg-clinical-primary py-3"
         >
-          {submitting ? <ActivityIndicator color="#FFFFFF" /> : <Text className="font-semibold text-white">Share record</Text>}
+          {submitting ? <ThemedActivityIndicator colorToken="primaryContrast" /> : <Text className="font-semibold text-clinical-primary-contrast">Share record</Text>}
         </Pressable>
       </View>
     );
@@ -288,18 +282,18 @@ export default function ChatRecordShareModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
-      <View className="flex-1 justify-end bg-black/40">
+      <View className="flex-1 justify-end bg-clinical-overlay">
         <View
-          className="max-h-[85%] rounded-t-2xl bg-white"
+          className="max-h-[85%] rounded-t-2xl bg-clinical-card"
           style={{ paddingBottom: Math.max(insets.bottom, 24) }}
         >
-          <View className="flex-row items-center border-b border-gray-100 px-4 py-3">
+          <View className="flex-row items-center border-b border-clinical-border-soft px-4 py-3">
             <Pressable onPress={goBack} className="mr-3">
               <Text className="text-sm font-semibold text-clinical-primary">
                 {stage === "patient" ? "Cancel" : "Back"}
               </Text>
             </Pressable>
-            <Text className="flex-1 text-base font-semibold text-gray-900">
+            <Text className="flex-1 text-base font-semibold text-clinical-text-strongest">
               {stage === "patient" ? "Choose patient" : stage === "type" ? "Choose record type" : stage === "record" ? "Choose record" : "Confirm share"}
             </Text>
           </View>

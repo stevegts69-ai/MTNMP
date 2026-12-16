@@ -1,5 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { supabase } from "../../lib/supabase";
 import { calculateNextCycleDueDate } from "../../lib/cycleSchedule";
 import type { TreatmentLog } from "../../types";
@@ -109,7 +110,7 @@ export default function CycleScheduleScreen({ navigation }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -121,7 +122,7 @@ export default function CycleScheduleScreen({ navigation }: Props) {
           onPress={() => setMonth((value) => new Date(value.getFullYear(), value.getMonth() - 1, 1))}
           accessibilityRole="button"
           accessibilityLabel="Previous month"
-          className="w-10 h-10 items-center justify-center rounded-md border border-gray-300 bg-clinical-card"
+          className="w-10 h-10 items-center justify-center rounded-md border border-clinical-border-strong bg-clinical-card"
         >
           <Text className="text-lg text-clinical-primary">‹</Text>
         </Pressable>
@@ -132,17 +133,17 @@ export default function CycleScheduleScreen({ navigation }: Props) {
           onPress={() => setMonth((value) => new Date(value.getFullYear(), value.getMonth() + 1, 1))}
           accessibilityRole="button"
           accessibilityLabel="Next month"
-          className="w-10 h-10 items-center justify-center rounded-md border border-gray-300 bg-clinical-card"
+          className="w-10 h-10 items-center justify-center rounded-md border border-clinical-border-strong bg-clinical-card"
         >
           <Text className="text-lg text-clinical-primary">›</Text>
         </Pressable>
       </View>
 
-      <View className="bg-clinical-card rounded-lg border border-gray-100 p-2 mb-5">
+      <View className="bg-clinical-card rounded-lg border border-clinical-border-soft p-2 mb-5">
         <View className="flex-row">
           {WEEKDAYS.map((day, index) => (
             <View key={`${day}-${index}`} style={{ width: cellWidth }} className="items-center py-2">
-              <Text className="text-xs font-semibold text-gray-500">{day}</Text>
+              <Text className="text-xs font-semibold text-clinical-text-muted">{day}</Text>
             </View>
           ))}
         </View>
@@ -152,14 +153,14 @@ export default function CycleScheduleScreen({ navigation }: Props) {
               <View
                 key={date ?? `empty-${weekIndex}-${dayIndex}`}
                 style={{ width: cellWidth, height: 44 }}
-                className={`items-center justify-center ${date && scheduledDates.has(date) ? "bg-teal-50" : ""}`}
+                className={`items-center justify-center ${date && scheduledDates.has(date) ? "bg-clinical-success-surface-alt" : ""}`}
               >
                 {date ? (
                   <>
-                    <Text className={`text-xs ${scheduledDates.has(date) ? "font-bold text-clinical-primary" : "text-gray-700"}`}>
+                    <Text className={`text-xs ${scheduledDates.has(date) ? "font-bold text-clinical-primary" : "text-clinical-text-body"}`}>
                       {Number(date.slice(-2))}
                     </Text>
-                    {scheduledDates.has(date) ? <View className="w-1.5 h-1.5 rounded-full bg-teal-600 mt-1" /> : null}
+                    {scheduledDates.has(date) ? <View className="w-1.5 h-1.5 rounded-full bg-clinical-success-accent mt-1" /> : null}
                   </>
                 ) : null}
               </View>
@@ -168,31 +169,31 @@ export default function CycleScheduleScreen({ navigation }: Props) {
         ))}
       </View>
 
-      <Text className="text-sm font-semibold text-gray-700 mb-2">Scheduled next cycles</Text>
+      <Text className="text-sm font-semibold text-clinical-text-body mb-2">Scheduled next cycles</Text>
       {error ? <Text className="text-sm text-clinical-danger mb-3">{error}</Text> : null}
       {rowsByDate.length === 0 ? (
-        <Text className="text-sm text-gray-400 text-center py-8">
+        <Text className="text-sm text-clinical-text-faint text-center py-8">
           No next-cycle dates are scheduled for this month.
         </Text>
       ) : (
         rowsByDate.map(([date, items]) => (
           <View key={date} className="mb-4">
-            <Text className="text-xs font-semibold text-teal-800 mb-2">{date}</Text>
+            <Text className="text-xs font-semibold text-clinical-success-text-strong mb-2">{date}</Text>
             {items.map((item) => (
               <Pressable
                 key={item.id}
                 onPress={() => navigation.navigate("PatientTreatment", { patientId: item.patient_id })}
-                className="bg-clinical-card border border-gray-100 rounded-lg p-3 mb-2"
+                className="bg-clinical-card border border-clinical-border-soft rounded-lg p-3 mb-2"
               >
                 <View className="flex-row justify-between items-start">
-                  <Text className="text-sm font-medium text-gray-800 flex-1">
+                  <Text className="text-sm font-medium text-clinical-text-strong flex-1">
                     {item.patients?.full_name ?? "Patient"}
                   </Text>
                   <Text className="text-xs text-clinical-primary">
                     Cycle {(item.cycle_number ?? 0) + 1}
                   </Text>
                 </View>
-                <Text className="text-xs text-gray-500 mt-1">
+                <Text className="text-xs text-clinical-text-muted mt-1">
                   {item.isotope} · MRN {item.patients?.mrn ?? "—"}
                 </Text>
               </Pressable>

@@ -1,11 +1,13 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { loadLatestLabReadings } from "../../lib/chatRecords";
 import { getGrade3LabEvents } from "../../lib/labToxicity";
 import type { ChatRecordReferenceType } from "../../lib/chat";
 import { supabase } from "../../lib/supabase";
 import type { LabReferenceRange, LabType } from "../../types";
+import { useTheme } from "../../theme/useTheme";
 
 type LabFact = {
   type: LabType;
@@ -174,6 +176,7 @@ export default function ChatSharedRecordCard({
   body,
   onOpen,
 }: Props) {
+  const { tokens } = useTheme();
   const [record, setRecord] = useState<SharedRecordData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -195,34 +198,34 @@ export default function ChatSharedRecordCard({
       accessibilityRole={record && !loading ? "button" : undefined}
       disabled={!record || loading}
       onPress={() => record && onOpen(record, referenceId)}
-      className="mt-2 min-w-56 rounded-lg border border-gray-200 bg-white p-3"
+      className="mt-2 min-w-56 rounded-lg border border-clinical-border bg-clinical-card p-3"
     >
       <View className="flex-row items-center">
-        <Ionicons name={getIcon(referenceType)} size={18} color="#1E3A5F" />
+        <Ionicons name={getIcon(referenceType)} size={18} color={tokens.primary} />
         <Text className="ml-2 flex-1 text-sm font-semibold text-clinical-primary">
           {body || getTitle(referenceType)}
         </Text>
       </View>
       {loading ? (
         <View className="mt-2 flex-row items-center">
-          <ActivityIndicator size="small" color="#1E3A5F" />
-          <Text className="ml-2 text-xs text-gray-500">Loading record…</Text>
+          <ThemedActivityIndicator size="small" />
+          <Text className="ml-2 text-xs text-clinical-text-muted">Loading record…</Text>
         </View>
       ) : !record ? (
-        <Text className="mt-2 text-xs text-gray-500">Record unavailable</Text>
+        <Text className="mt-2 text-xs text-clinical-text-muted">Record unavailable</Text>
       ) : (
         <View className="mt-2">
           {record.type === "toxicity_alert" ? (
             <>
-              <Text numberOfLines={2} className="text-xs text-gray-700">{record.eventSummary}</Text>
-              <Text className="mt-1 text-xs text-gray-500">
+              <Text numberOfLines={2} className="text-xs text-clinical-text-body">{record.eventSummary}</Text>
+              <Text className="mt-1 text-xs text-clinical-text-muted">
                 {record.acknowledged ? "Acknowledged" : "Not acknowledged"} · {formatDate(record.createdAt)}
               </Text>
             </>
           ) : null}
           {record.type === "lab_trend"
             ? record.labs.map((lab) => (
-                <Text key={lab.type} className="mb-1 text-xs text-gray-700">
+                <Text key={lab.type} className="mb-1 text-xs text-clinical-text-body">
                   {LAB_LABELS[lab.type]}: {lab.value}{lab.unit ? ` ${lab.unit}` : ""} · {formatDate(lab.date)}
                   {lab.grade3Plus ? " · Grade 3+" : ""}
                 </Text>
@@ -230,21 +233,21 @@ export default function ChatSharedRecordCard({
             : null}
           {record.type === "treatment_cycle" ? (
             <>
-              <Text className="text-xs text-gray-700">{record.isotope}</Text>
+              <Text className="text-xs text-clinical-text-body">{record.isotope}</Text>
               {record.cycleNumber != null ? (
-                <Text className="mt-1 text-xs text-gray-500">Cycle {record.cycleNumber}</Text>
+                <Text className="mt-1 text-xs text-clinical-text-muted">Cycle {record.cycleNumber}</Text>
               ) : null}
               {record.administeredDate ? (
-                <Text className="mt-1 text-xs text-gray-500">{formatDate(record.administeredDate)}</Text>
+                <Text className="mt-1 text-xs text-clinical-text-muted">{formatDate(record.administeredDate)}</Text>
               ) : null}
             </>
           ) : null}
           {record.type === "discharge_checklist" ? (
             <>
-              <Text className="text-xs text-gray-700">Completed by {record.completedBy}</Text>
-              <Text className="mt-1 text-xs text-gray-500">{formatDate(record.completedAt)}</Text>
+              <Text className="text-xs text-clinical-text-body">Completed by {record.completedBy}</Text>
+              <Text className="mt-1 text-xs text-clinical-text-muted">{formatDate(record.completedAt)}</Text>
               {record.doseRate != null ? (
-                <Text className="mt-1 text-xs text-gray-500">
+                <Text className="mt-1 text-xs text-clinical-text-muted">
                   Dose rate: {record.doseRate}{record.doseRateUnit ? ` ${record.doseRateUnit}` : ""}
                 </Text>
               ) : null}

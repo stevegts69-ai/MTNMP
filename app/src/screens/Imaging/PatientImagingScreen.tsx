@@ -1,5 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, FlatList, Pressable, Image, ActivityIndicator } from "react-native";
+import { View, Text, FlatList, Pressable, Image } from "react-native";
 import { supabase } from "../../lib/supabase";
 import type { ImagingRecord } from "../../types";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -57,7 +58,7 @@ export default function PatientImagingScreen({ route, navigation }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -68,7 +69,7 @@ export default function PatientImagingScreen({ route, navigation }: Props) {
         onPress={() => navigation.navigate("NewImaging", { patientId })}
         className="bg-clinical-primary rounded-lg py-3 items-center mb-4"
       >
-        <Text className="text-white font-medium">+ Upload Scan</Text>
+        <Text className="text-clinical-primary-contrast font-medium">+ Upload Scan</Text>
       </Pressable>
 
       <FlatList
@@ -76,16 +77,16 @@ export default function PatientImagingScreen({ route, navigation }: Props) {
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
           <View className="items-center mt-16">
-            <Text className="text-gray-400 text-center">
+            <Text className="text-clinical-text-faint text-center">
               No imaging records yet for this patient.
             </Text>
           </View>
         }
         renderItem={({ item }) => (
-          <View className="bg-clinical-card rounded-xl p-4 mb-3 border border-gray-100">
+          <View className="bg-clinical-card rounded-xl p-4 mb-3 border border-clinical-border-soft">
             {item.file_type === "DICOM" ? (
-              <View className="bg-gray-100 rounded-lg h-32 items-center justify-center mb-2">
-                <Text className="text-gray-400 text-xs text-center px-4">
+              <View className="bg-clinical-surface-alt rounded-lg h-32 items-center justify-center mb-2">
+                <Text className="text-clinical-text-faint text-xs text-center px-4">
                   DICOM file — view on PACS workstation
                 </Text>
               </View>
@@ -96,15 +97,15 @@ export default function PatientImagingScreen({ route, navigation }: Props) {
                 resizeMode="cover"
               />
             ) : (
-              <View className="bg-gray-100 rounded-lg h-32 items-center justify-center mb-2">
-                <Text className="text-gray-400 text-xs">Preview unavailable</Text>
+              <View className="bg-clinical-surface-alt rounded-lg h-32 items-center justify-center mb-2">
+                <Text className="text-clinical-text-faint text-xs">Preview unavailable</Text>
               </View>
             )}
             <Text className="text-sm font-medium text-clinical-primary">
               {item.scan_type} {item.scan_date ? `· ${item.scan_date}` : ""}
             </Text>
             {item.notes ? (
-              <Text className="text-xs text-gray-500 mt-1">{item.notes}</Text>
+              <Text className="text-xs text-clinical-text-muted mt-1">{item.notes}</Text>
             ) : null}
           </View>
         )}

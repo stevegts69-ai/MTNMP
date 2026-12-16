@@ -1,5 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, ActivityIndicator, ScrollView, Pressable } from "react-native";
+import { View, Text, ScrollView, Pressable } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
@@ -158,7 +159,7 @@ export default function PatientDetailScreen({ route, navigation }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -189,9 +190,9 @@ export default function PatientDetailScreen({ route, navigation }: Props) {
 
   return (
     <View className="flex-1 bg-clinical-bg">
-      <View className="px-5 pt-5 pb-6 bg-white border-b border-gray-200">
+      <View className="px-5 pt-5 pb-6 bg-clinical-card border-b border-clinical-border">
         {isOffline ? (
-          <View className="bg-clinical-warn/10 border border-clinical-warn rounded-lg px-3 py-2 mb-3">
+          <View className="bg-clinical-warning-tint border border-clinical-warn rounded-lg px-3 py-2 mb-3">
             <Text className="text-xs text-clinical-warn text-center">
               Offline — showing cached patient details
             </Text>
@@ -200,8 +201,8 @@ export default function PatientDetailScreen({ route, navigation }: Props) {
         <Text className="text-2xl font-bold text-clinical-primary mb-1">
           {patient.full_name}
         </Text>
-        <Text className="text-xs text-gray-500 mb-3">MRN: {patient.mrn}</Text>
-        <View className="h-px bg-gray-200 mb-1" />
+        <Text className="text-xs text-clinical-text-muted mb-3">MRN: {patient.mrn}</Text>
+        <View className="h-px bg-clinical-border mb-1" />
         <InfoRow label="Date of Birth" value={patient.date_of_birth ?? "—"} />
         <InfoRow label="Sex" value={patient.sex ?? "—"} />
         <InfoRow label="Cancer Type" value={patient.cancer_type ?? "—"} />
@@ -219,16 +220,16 @@ export default function PatientDetailScreen({ route, navigation }: Props) {
         ) : null}
         {chatError ? <Text className="mb-3 text-xs text-clinical-danger">{chatError}</Text> : null}
         {toxicityAlerts.map((alert) => (
-          <View key={alert.id} className="bg-red-50 border border-red-300 rounded-lg p-4 mb-3">
-            <Text className="text-sm font-semibold text-red-800">CTCAE toxicity alert</Text>
-            <Text className="text-xs text-red-800 mt-1">{alert.event_summary}</Text>
+          <View key={alert.id} className="bg-clinical-danger-surface border border-clinical-danger-border-strong rounded-lg p-4 mb-3">
+            <Text className="text-sm font-semibold text-clinical-danger-text">CTCAE toxicity alert</Text>
+            <Text className="text-xs text-clinical-danger-text mt-1">{alert.event_summary}</Text>
             {canAcknowledgeToxicity ? (
               <Pressable
                 onPress={() => acknowledgeToxicityAlert(alert)}
                 disabled={acknowledgingId === alert.id}
-                className="self-start border border-red-700 rounded-md px-3 py-2 mt-3"
+                className="self-start border border-clinical-danger-text-strong rounded-md px-3 py-2 mt-3"
               >
-                <Text className="text-xs font-semibold text-red-800">
+                <Text className="text-xs font-semibold text-clinical-danger-text">
                   {acknowledgingId === alert.id ? "Saving..." : "Acknowledge"}
                 </Text>
               </Pressable>
@@ -240,29 +241,29 @@ export default function PatientDetailScreen({ route, navigation }: Props) {
           onPress={() => void openTeamDiscussion()}
           disabled={openingChat || profile?.credential_verified !== true || !profile.is_active}
           accessibilityRole="button"
-          className={`mb-4 min-h-14 flex-row items-center justify-between rounded-lg border px-4 py-4 ${profile?.credential_verified && profile.is_active ? "border-clinical-primary bg-clinical-primary" : "border-gray-300 bg-gray-100"}`}
+          className={`mb-4 min-h-14 flex-row items-center justify-between rounded-lg border px-4 py-4 ${profile?.credential_verified && profile.is_active ? "border-clinical-primary bg-clinical-primary" : "border-clinical-border-strong bg-clinical-surface-alt"}`}
         >
-          <Text className={`flex-1 text-sm font-semibold ${profile?.credential_verified && profile.is_active ? "text-white" : "text-gray-500"}`}>
+          <Text className={`flex-1 text-sm font-semibold ${profile?.credential_verified && profile.is_active ? "text-clinical-primary-contrast" : "text-clinical-text-muted"}`}>
             {openingChat ? "Opening..." : "Team Discussion"}
           </Text>
-          <Text className={`text-lg ${profile?.credential_verified && profile.is_active ? "text-white/70" : "text-gray-400"}`}>›</Text>
+          <Text className={`text-lg ${profile?.credential_verified && profile.is_active ? "text-clinical-primary-contrast-muted" : "text-clinical-text-faint"}`}>›</Text>
         </Pressable>
         {!profile?.credential_verified ? (
-          <Text className="mb-4 text-xs text-gray-500">Chat is available after credential verification.</Text>
+          <Text className="mb-4 text-xs text-clinical-text-muted">Chat is available after credential verification.</Text>
         ) : null}
 
-        <Text className="text-sm font-semibold text-gray-600 mb-2">Patient workspace</Text>
+        <Text className="text-sm font-semibold text-clinical-text-secondary mb-2">Patient workspace</Text>
         {featureLinks.map((feature) => (
           <Pressable
             key={feature.label}
             onPress={feature.onPress}
             accessibilityRole="button"
-            className="w-full min-h-14 flex-row items-center justify-between px-4 py-4 mb-2 bg-clinical-card border border-gray-200 rounded-lg"
+            className="w-full min-h-14 flex-row items-center justify-between px-4 py-4 mb-2 bg-clinical-card border border-clinical-border rounded-lg"
           >
             <Text className="text-sm font-medium text-clinical-primary flex-1">
               {feature.label}
             </Text>
-            <Text className="text-lg text-gray-400 ml-3">›</Text>
+            <Text className="text-lg text-clinical-text-faint ml-3">›</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -272,9 +273,9 @@ export default function PatientDetailScreen({ route, navigation }: Props) {
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <View className="min-h-11 flex-row items-center border-b border-gray-100 py-3">
-      <Text className="w-2/5 text-xs text-gray-500">{label}</Text>
-      <Text className="flex-1 text-right text-sm text-gray-900 font-medium">{value}</Text>
+    <View className="min-h-11 flex-row items-center border-b border-clinical-border-soft py-3">
+      <Text className="w-2/5 text-xs text-clinical-text-muted">{label}</Text>
+      <Text className="flex-1 text-right text-sm text-clinical-text-strongest font-medium">{value}</Text>
     </View>
   );
 }

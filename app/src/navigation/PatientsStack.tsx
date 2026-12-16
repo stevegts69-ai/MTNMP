@@ -21,6 +21,8 @@ import CycleScheduleScreen from "../screens/Treatment/CycleScheduleScreen";
 import DischargeChecklistScreen from "../screens/Treatment/DischargeChecklistScreen";
 import PatientInstructionsScreen from "../screens/Treatment/PatientInstructionsScreen";
 import ExposureLogScreen from "../screens/Treatment/ExposureLogScreen";
+import SettingsScreen from "../screens/Settings/SettingsScreen";
+import { useTheme } from "../theme/useTheme";
 
 export type PatientsStackParamList = {
   PatientList: undefined;
@@ -44,14 +46,24 @@ export type PatientsStackParamList = {
   DischargeChecklist: { patientId: string };
   PatientInstructions: { patientId: string };
   ExposureLog: { patientId: string };
+  Settings: undefined;
 };
 
 const Stack = createNativeStackNavigator<PatientsStackParamList>();
 
 export default function PatientsStack() {
+  const { tokens } = useTheme();
+
   return (
-    <Stack.Navigator screenOptions={{ headerTitleStyle: { fontWeight: "600" } }}>
+    <Stack.Navigator
+      screenOptions={{
+        headerTitleStyle: { fontWeight: "600" },
+        headerStyle: { backgroundColor: tokens.surface },
+        headerTintColor: tokens.primary,
+      }}
+    >
       <Stack.Screen name="PatientList" component={PatientListScreen} options={{ title: "Patients" }} />
+      <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />
       <Stack.Screen name="NewPatient" component={NewPatientScreen} options={{ title: "New Patient" }} />
       <Stack.Screen name="PatientDetail" component={PatientDetailScreen} options={{ title: "Patient" }} />
       <Stack.Screen name="PatientImaging" component={PatientImagingScreen} options={{ title: "Imaging" }} />

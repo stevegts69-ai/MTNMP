@@ -1,12 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  AppState,
-  AppStateStatus,
-} from "react-native";
+import { View, Text, Pressable, AppState, AppStateStatus } from "react-native";
 import * as LocalAuthentication from "expo-local-authentication";
 
 interface Props {
@@ -130,12 +124,12 @@ export default function LockScreen({ onUnlock }: Props) {
   return (
     <View className="flex-1 items-center justify-center bg-clinical-bg px-8">
       <Text className="text-lg font-semibold text-clinical-primary mb-2">Locked</Text>
-      <Text className="text-sm text-gray-500 mb-8 text-center">
+      <Text className="text-sm text-clinical-text-muted mb-8 text-center">
         Verify your identity to access patient records.
       </Text>
 
       {authenticating ? (
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       ) : (
         <>
           {error ? (
@@ -145,7 +139,7 @@ export default function LockScreen({ onUnlock }: Props) {
             onPress={attemptAuth}
             className="bg-clinical-primary rounded-lg px-6 py-3"
           >
-            <Text className="text-white font-medium">Unlock</Text>
+            <Text className="text-clinical-primary-contrast font-medium">Unlock</Text>
           </Pressable>
         </>
       )}

@@ -1,14 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-} from "react-native";
+import { View, Text, Pressable, ScrollView, KeyboardAvoidingView, Platform, Alert } from "react-native";
 import DateTimePicker, {
   DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
@@ -18,6 +10,7 @@ import { useAuthStore } from "../../store/authStore";
 import { logAudit } from "../../lib/audit";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { PatientsStackParamList } from "../../navigation/PatientsStack";
+import { useTheme } from "../../theme/useTheme";
 
 type Props = NativeStackScreenProps<PatientsStackParamList, "NewPatient">;
 
@@ -25,6 +18,7 @@ const SEX_OPTIONS = ["Male", "Female", "Other"] as const;
 
 export default function NewPatientScreen({ navigation }: Props) {
   const profile = useAuthStore((s) => s.profile);
+  const { isDark, tokens } = useTheme();
 
   const [mrn, setMrn] = useState("");
   const [fullName, setFullName] = useState("");
@@ -144,12 +138,12 @@ export default function NewPatientScreen({ navigation }: Props) {
 
         {/* Date of Birth Selection Field */}
         <View className="mb-4">
-          <Text className="text-xs font-medium text-gray-600 mb-1">Date of Birth</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Date of Birth</Text>
           <Pressable
             onPress={() => setShowDatePicker(true)}
-            className="border border-gray-300 rounded-lg px-4 py-3 bg-clinical-card justify-center"
+            className="border border-clinical-border-strong rounded-lg px-4 py-3 bg-clinical-card justify-center"
           >
-            <Text className={formattedDisplayDate ? "text-gray-900" : "text-gray-400"}>
+            <Text className={formattedDisplayDate ? "text-clinical-text-strongest" : "text-clinical-text-faint"}>
               {formattedDisplayDate || "Select Date of Birth"}
             </Text>
           </Pressable>
@@ -162,6 +156,8 @@ export default function NewPatientScreen({ navigation }: Props) {
               value={selectedDate || new Date(2000, 0, 1)}
               mode="date"
               display={Platform.OS === "ios" ? "spinner" : "default"}
+              themeVariant={isDark ? "dark" : "light"}
+              accentColor={tokens.primary}
               onChange={handleDateChange}
               maximumDate={new Date()}
             />
@@ -176,7 +172,7 @@ export default function NewPatientScreen({ navigation }: Props) {
           </View>
         )}
 
-        <Text className="text-xs font-medium text-gray-600 mb-1">Sex</Text>
+        <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Sex</Text>
         <View className="flex-row mb-4">
           {SEX_OPTIONS.map((opt) => (
             <Pressable
@@ -185,10 +181,10 @@ export default function NewPatientScreen({ navigation }: Props) {
               className={`px-4 py-2 rounded-lg mr-2 border ${
                 sex === opt
                   ? "bg-clinical-primary border-clinical-primary"
-                  : "bg-clinical-card border-gray-300"
+                  : "bg-clinical-card border-clinical-border-strong"
               }`}
             >
-              <Text className={sex === opt ? "text-white" : "text-gray-700"}>{opt}</Text>
+              <Text className={sex === opt ? "text-clinical-primary-contrast" : "text-clinical-text-body"}>{opt}</Text>
             </Pressable>
           ))}
         </View>
@@ -204,9 +200,9 @@ export default function NewPatientScreen({ navigation }: Props) {
           className="bg-clinical-primary rounded-lg py-3 items-center mt-2 mb-10"
         >
           {submitting ? (
-            <ActivityIndicator color="#fff" />
+            <ThemedActivityIndicator colorToken="primaryContrast" />
           ) : (
-            <Text className="text-white font-medium">Save Patient</Text>
+            <Text className="text-clinical-primary-contrast font-medium">Save Patient</Text>
           )}
         </Pressable>
       </ScrollView>
@@ -227,12 +223,12 @@ function Field({
 }) {
   return (
     <View className="mb-4">
-      <Text className="text-xs font-medium text-gray-600 mb-1">{label}</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">{label}</Text>
       <AppTextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        className="border border-gray-300 rounded-lg px-4 py-3 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 bg-clinical-card"
       />
     </View>
   );

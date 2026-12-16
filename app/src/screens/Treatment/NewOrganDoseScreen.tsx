@@ -1,12 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  ScrollView,
-  Alert,
-} from "react-native";
+import { View, Text, Pressable, ScrollView, Alert } from "react-native";
 import AppTextInput from "../../components/AppTextInput";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
@@ -115,7 +109,7 @@ export default function NewOrganDoseScreen({ route, navigation }: Props) {
         Log Organ Dose Reading
       </Text>
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Organ</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Organ</Text>
       <View className="flex-row flex-wrap mb-2">
         {COMMON_ORGANS.map((o) => (
           <Pressable
@@ -124,10 +118,10 @@ export default function NewOrganDoseScreen({ route, navigation }: Props) {
             className={`px-4 py-2 rounded-lg mr-2 mb-2 border ${
               organ === o
                 ? "bg-clinical-primary border-clinical-primary"
-                : "bg-clinical-card border-gray-300"
+                : "bg-clinical-card border-clinical-border-strong"
             }`}
           >
-            <Text className={organ === o ? "text-white" : "text-gray-700"}>{o}</Text>
+            <Text className={organ === o ? "text-clinical-primary-contrast" : "text-clinical-text-body"}>{o}</Text>
           </Pressable>
         ))}
       </View>
@@ -136,30 +130,30 @@ export default function NewOrganDoseScreen({ route, navigation }: Props) {
           value={customOrgan}
           onChangeText={setCustomOrgan}
           placeholder="Specify organ"
-          className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+          className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
         />
       ) : (
         <View className="mb-2" />
       )}
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Dose Value</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Dose Value</Text>
       <AppTextInput
         value={doseValue}
         onChangeText={setDoseValue}
         keyboardType="decimal-pad"
         placeholder="e.g. 18.5"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
       />
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Dose Limit Reference (optional)</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Dose Limit Reference (optional)</Text>
       <AppTextInput
         value={doseLimit}
         onChangeText={setDoseLimit}
         keyboardType="decimal-pad"
         placeholder="e.g. 23"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-1 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-1 bg-clinical-card"
       />
-      <Text className="text-xs text-gray-400 mb-4">
+      <Text className="text-xs text-clinical-text-faint mb-4">
         If a limit reference is provided and the dose value exceeds it, a safety flag
         will be raised for physician review — this is a threshold comparison only,
         not an automated clinical judgment.
@@ -173,9 +167,9 @@ export default function NewOrganDoseScreen({ route, navigation }: Props) {
         className="bg-clinical-primary rounded-lg py-3 items-center mb-10"
       >
         {submitting ? (
-          <ActivityIndicator color="#fff" />
+          <ThemedActivityIndicator colorToken="primaryContrast" />
         ) : (
-          <Text className="text-white font-medium">Save Reading</Text>
+          <Text className="text-clinical-primary-contrast font-medium">Save Reading</Text>
         )}
       </Pressable>
     </ScrollView>

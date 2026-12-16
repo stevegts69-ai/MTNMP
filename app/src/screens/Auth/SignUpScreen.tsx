@@ -1,21 +1,13 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  Linking,
-} from "react-native";
+import { View, Text, Pressable, ScrollView, KeyboardAvoidingView, Platform, Alert, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AppTextInput from "../../components/AppTextInput";
 import { supabase } from "../../lib/supabase";
 import { signInWithGoogle } from "../../lib/googleAuth";
 import type { UserRole } from "../../types";
+import { useTheme } from "../../theme/useTheme";
 
 interface Props {
   onSignedUp: () => void;
@@ -33,6 +25,7 @@ const PRIVACY_POLICY_URL = "https://stevegts69-ai.github.io/auth-pages/privacy.h
 const TERMS_OF_SERVICE_URL = "https://stevegts69-ai.github.io/auth-pages/terms.html";
 
 export default function SignUpScreen({ onSignedUp, onBackToLogin }: Props) {
+  const { tokens } = useTheme();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -120,57 +113,57 @@ export default function SignUpScreen({ onSignedUp, onBackToLogin }: Props) {
           <Text className="text-2xl font-semibold text-clinical-primary mb-1 mt-4">
             Create Account
           </Text>
-          <Text className="text-sm text-gray-500 mb-6">
+          <Text className="text-sm text-clinical-text-muted mb-6">
             You'll need an invite code from your institution to sign up.
           </Text>
 
           <Pressable
             onPress={handleGoogleSignIn}
             disabled={submitting || googleSubmitting}
-            className="flex-row items-center justify-center rounded-lg border border-gray-300 bg-clinical-card py-3"
+            className="flex-row items-center justify-center rounded-lg border border-clinical-border-strong bg-clinical-card py-3"
           >
             {googleSubmitting ? (
-              <ActivityIndicator color="#1E3A5F" />
+              <ThemedActivityIndicator />
             ) : (
               <>
-                <Ionicons name="logo-google" size={18} color="#4285F4" />
-                <Text className="ml-2 font-medium text-gray-700">Continue with Google</Text>
+                <Ionicons name="logo-google" size={18} color={tokens.googleBlue} />
+                <Text className="ml-2 font-medium text-clinical-text-body">Continue with Google</Text>
               </>
             )}
           </Pressable>
 
           <View className="flex-row items-center my-5">
-            <View className="h-px flex-1 bg-gray-300" />
-            <Text className="px-3 text-xs text-gray-500">or</Text>
-            <View className="h-px flex-1 bg-gray-300" />
+            <View className="h-px flex-1 bg-clinical-border-strong" />
+            <Text className="px-3 text-xs text-clinical-text-muted">or</Text>
+            <View className="h-px flex-1 bg-clinical-border-strong" />
           </View>
 
-          <Text className="text-xs font-medium text-gray-600 mb-1">Full Name</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Full Name</Text>
           <AppTextInput
             value={fullName}
             onChangeText={setFullName}
             placeholder="Dr. Jane Doe"
-            className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+            className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
           />
 
-          <Text className="text-xs font-medium text-gray-600 mb-1">Email</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Email</Text>
           <AppTextInput
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
             placeholder="you@institution.org"
-            className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+            className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
           />
 
-          <Text className="text-xs font-medium text-gray-600 mb-1">Password</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Password</Text>
           <View className="relative mb-4">
             <AppTextInput
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
               placeholder="At least 8 characters"
-              className="border border-gray-300 rounded-lg px-4 py-3 pr-12 bg-clinical-card"
+              className="border border-clinical-border-strong rounded-lg px-4 py-3 pr-12 bg-clinical-card"
             />
             <Pressable
               onPress={() => setShowPassword((visible) => !visible)}
@@ -182,12 +175,12 @@ export default function SignUpScreen({ onSignedUp, onBackToLogin }: Props) {
               <Ionicons
                 name={showPassword ? "eye-off-outline" : "eye-outline"}
                 size={20}
-                color="#64748b"
+                color={tokens.icon}
               />
             </Pressable>
           </View>
 
-          <Text className="text-xs font-medium text-gray-600 mb-1">Role</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Role</Text>
           <View className="flex-row flex-wrap mb-4">
             {SELF_SIGNUP_ROLES.map((r) => (
               <Pressable
@@ -196,25 +189,25 @@ export default function SignUpScreen({ onSignedUp, onBackToLogin }: Props) {
                 className={`px-4 py-2 rounded-lg mr-2 mb-2 border ${
                   role === r.value
                     ? "bg-clinical-primary border-clinical-primary"
-                    : "bg-clinical-card border-gray-300"
+                    : "bg-clinical-card border-clinical-border-strong"
                 }`}
               >
-                <Text className={role === r.value ? "text-white" : "text-gray-700"}>
+                <Text className={role === r.value ? "text-clinical-primary-contrast" : "text-clinical-text-body"}>
                   {r.label}
                 </Text>
               </Pressable>
             ))}
           </View>
 
-          <Text className="text-xs font-medium text-gray-600 mb-1">Institution Invite Code</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Institution Invite Code</Text>
           <AppTextInput
             value={inviteCode}
             onChangeText={setInviteCode}
             autoCapitalize="characters"
             placeholder="e.g. TESTHOSP-2026"
-            className="border border-gray-300 rounded-lg px-4 py-3 mb-2 bg-clinical-card"
+            className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-2 bg-clinical-card"
           />
-          <Text className="text-xs text-gray-400 mb-4">
+          <Text className="text-xs text-clinical-text-faint mb-4">
             Get this from your institution's admin — it's how we know which hospital's records
             you should have access to.
           </Text>
@@ -224,12 +217,12 @@ export default function SignUpScreen({ onSignedUp, onBackToLogin }: Props) {
             <Pressable
               onPress={() => setAgreedToTerms((v) => !v)}
               className={`w-5 h-5 rounded border mr-3 mt-0.5 items-center justify-center ${
-                agreedToTerms ? "bg-clinical-primary border-clinical-primary" : "border-gray-400"
+                agreedToTerms ? "bg-clinical-primary border-clinical-primary" : "border-clinical-border-muted"
               }`}
             >
-              {agreedToTerms ? <Text className="text-white text-xs">✓</Text> : null}
+              {agreedToTerms ? <Text className="text-clinical-primary-contrast text-xs">✓</Text> : null}
             </Pressable>
-            <Text className="text-xs text-gray-600 flex-1 leading-5">
+            <Text className="text-xs text-clinical-text-secondary flex-1 leading-5">
               I agree to the{" "}
               <Text
                 className="text-clinical-primary font-medium"
@@ -255,9 +248,9 @@ export default function SignUpScreen({ onSignedUp, onBackToLogin }: Props) {
             className="bg-clinical-primary rounded-lg py-3 items-center mt-2"
           >
             {submitting ? (
-              <ActivityIndicator color="#fff" />
+              <ThemedActivityIndicator colorToken="primaryContrast" />
             ) : (
-              <Text className="text-white font-medium">Create Account</Text>
+              <Text className="text-clinical-primary-contrast font-medium">Create Account</Text>
             )}
           </Pressable>
 

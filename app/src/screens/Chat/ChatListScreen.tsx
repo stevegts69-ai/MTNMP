@@ -1,12 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  SectionList,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, RefreshControl, SectionList, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import AppTextInput from "../../components/AppTextInput";
@@ -18,6 +12,7 @@ import {
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
 import { useChatStore } from "../../store/chatStore";
+import { useTheme } from "../../theme/useTheme";
 
 type Props = NativeStackScreenProps<ChatStackParamList, "ChatList">;
 
@@ -45,6 +40,7 @@ function displayTime(value: string | null): string {
 }
 
 export default function ChatListScreen({ navigation }: Props) {
+  const { tokens } = useTheme();
   const profile = useAuthStore((state) => state.profile);
   const unreadByChannel = useChatStore((state) => state.unreadByChannel);
   const onlineUserIds = useChatStore((state) => state.onlineUserIds);
@@ -225,7 +221,7 @@ export default function ChatListScreen({ navigation }: Props) {
   if (!profile?.credential_verified || !profile.is_active) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg px-8">
-        <Ionicons name="lock-closed-outline" size={28} color="#64748B" />
+        <Ionicons name="lock-closed-outline" size={28} color={tokens.icon} />
         <Text className="mt-3 text-center text-base font-semibold text-clinical-primary">
           Chat is available after credential verification.
         </Text>
@@ -236,7 +232,7 @@ export default function ChatListScreen({ navigation }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -249,13 +245,13 @@ export default function ChatListScreen({ navigation }: Props) {
         onPress={() => navigation.navigate("ChatColleaguePicker", {})}
         className="mb-3 min-h-12 flex-row items-center justify-center gap-2 rounded-lg bg-clinical-primary px-4"
       >
-        <Ionicons name="create-outline" size={18} color="#FFFFFF" />
-        <Text className="font-semibold text-white">New direct message</Text>
+        <Ionicons name="create-outline" size={18} color={tokens.primaryContrast} />
+        <Text className="font-semibold text-clinical-primary-contrast">New direct message</Text>
       </Pressable>
 
       {error ? (
-        <View className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3">
-          <Text className="text-sm text-red-800">{error}</Text>
+        <View className="mb-3 rounded-lg border border-clinical-danger-border bg-clinical-danger-surface p-3">
+          <Text className="text-sm text-clinical-danger-text">{error}</Text>
           <Pressable onPress={loadChannels} className="mt-2 self-start">
             <Text className="text-sm font-semibold text-clinical-primary">Try again</Text>
           </Pressable>
@@ -268,6 +264,9 @@ export default function ChatListScreen({ navigation }: Props) {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
+            tintColor={tokens.primary}
+            colors={[tokens.primary]}
+            progressBackgroundColor={tokens.surface}
             onRefresh={() => {
               setRefreshing(true);
               void loadChannels();
@@ -275,7 +274,7 @@ export default function ChatListScreen({ navigation }: Props) {
           />
         }
         renderSectionHeader={({ section }) => (
-          <Text className="mb-2 mt-4 text-xs font-bold uppercase text-gray-500">
+          <Text className="mb-2 mt-4 text-xs font-bold uppercase text-clinical-text-muted">
             {section.title}
           </Text>
         )}
@@ -289,41 +288,41 @@ export default function ChatListScreen({ navigation }: Props) {
                 : null;
           return hintLines ? (
             <View className="items-center px-4 py-4">
-              <Text className="text-center text-sm text-gray-500">{hintLines[0]}</Text>
-              <Text className="mt-1 text-center text-xs text-gray-400">{hintLines[1]}</Text>
+              <Text className="text-center text-sm text-clinical-text-muted">{hintLines[0]}</Text>
+              <Text className="mt-1 text-center text-xs text-clinical-text-faint">{hintLines[1]}</Text>
             </View>
           ) : null;
         }}
         renderItem={({ item }) => (
           <Pressable
             onPress={() => navigation.navigate("ChatThread", { channelId: item.channel.id })}
-            className="mb-2 min-h-20 flex-row items-center rounded-lg border border-gray-200 bg-white px-4 py-3"
+            className="mb-2 min-h-20 flex-row items-center rounded-lg border border-clinical-border bg-clinical-card px-4 py-3"
           >
-            <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-clinical-primary/10">
+            <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-clinical-primary-surface">
               <Ionicons
                 name={item.channel.kind === "patient" ? "person-outline" : item.channel.kind === "direct" ? "chatbubble-outline" : "people-outline"}
                 size={19}
-                color="#1E3A5F"
+                color={tokens.primary}
               />
             </View>
             <View className="flex-1">
               <View className="flex-row items-center justify-between">
                 <View className="flex-1 flex-row items-center">
-                  <Text numberOfLines={1} className="flex-shrink text-sm font-semibold text-gray-900">
+                  <Text numberOfLines={1} className="flex-shrink text-sm font-semibold text-clinical-text-strongest">
                     {item.title}
                   </Text>
                   {item.channel.kind === "direct" &&
                   item.colleagueIds.some((userId) => onlineUserIds.includes(userId)) ? (
-                    <View className="ml-2 h-2 w-2 rounded-full bg-emerald-500" />
+                    <View className="ml-2 h-2 w-2 rounded-full bg-clinical-online" />
                   ) : null}
                 </View>
-                <Text className="ml-2 text-xs text-gray-500">{displayTime(item.lastMessageAt)}</Text>
+                <Text className="ml-2 text-xs text-clinical-text-muted">{displayTime(item.lastMessageAt)}</Text>
               </View>
-              <Text numberOfLines={1} className="mt-1 text-xs text-gray-500">{item.preview}</Text>
+              <Text numberOfLines={1} className="mt-1 text-xs text-clinical-text-muted">{item.preview}</Text>
             </View>
             {(unreadByChannel[item.channel.id] ?? item.unreadCount) > 0 ? (
-              <View className="ml-3 min-w-6 items-center rounded-full bg-emerald-700 px-2 py-1">
-                <Text className="text-xs font-bold text-white">
+              <View className="ml-3 min-w-6 items-center rounded-full bg-clinical-online-badge px-2 py-1">
+                <Text className="text-xs font-bold text-clinical-text-inverse">
                   {(unreadByChannel[item.channel.id] ?? item.unreadCount) > 99
                     ? "99+"
                     : unreadByChannel[item.channel.id] ?? item.unreadCount}
@@ -335,7 +334,7 @@ export default function ChatListScreen({ navigation }: Props) {
         ListEmptyComponent={
           totalItems === 0 ? (
             <View className="items-center px-6 py-10">
-              <Text className="text-sm text-gray-500">No conversations yet.</Text>
+              <Text className="text-sm text-clinical-text-muted">No conversations yet.</Text>
             </View>
           ) : null
         }

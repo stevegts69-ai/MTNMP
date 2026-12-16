@@ -1,16 +1,10 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Modal,
-  Pressable,
-  Text,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import { Image, Modal, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "../../lib/supabase";
+import { useTheme } from "../../theme/useTheme";
 
 const SIGNED_URL_TTL_SECONDS = 600;
 const SIGNED_URL_REFRESH_MARGIN_MS = 30_000;
@@ -56,6 +50,7 @@ export default function ChatPhoto({
   attachmentPath: string;
   viewerId: string;
 }) {
+  const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
@@ -143,7 +138,7 @@ export default function ChatPhoto({
         accessibilityLabel={unavailable ? "Photo unavailable" : "Open shared photo"}
         disabled={unavailable || loading}
         onPress={() => void openViewer()}
-        className="mt-2 overflow-hidden rounded-lg bg-gray-100"
+        className="mt-2 overflow-hidden rounded-lg bg-clinical-surface-alt"
         style={{ width: imageWidth, height: imageHeight }}
       >
         {signedUrl && !unavailable ? (
@@ -161,14 +156,14 @@ export default function ChatPhoto({
           />
         ) : null}
         {loading && !unavailable ? (
-          <View className="absolute inset-0 items-center justify-center bg-gray-100">
-            <ActivityIndicator size="small" color="#1E3A5F" />
+          <View className="absolute inset-0 items-center justify-center bg-clinical-surface-alt">
+            <ThemedActivityIndicator size="small" />
           </View>
         ) : null}
         {unavailable ? (
-          <View className="absolute inset-0 items-center justify-center bg-gray-100">
-            <Ionicons name="image-outline" size={22} color="#9CA3AF" />
-            <Text className="mt-1 text-xs text-gray-500">Photo unavailable</Text>
+          <View className="absolute inset-0 items-center justify-center bg-clinical-surface-alt">
+            <Ionicons name="image-outline" size={22} color={tokens.textFaint} />
+            <Text className="mt-1 text-xs text-clinical-text-muted">Photo unavailable</Text>
           </View>
         ) : null}
       </Pressable>
@@ -178,7 +173,7 @@ export default function ChatPhoto({
         animationType="fade"
         onRequestClose={() => setViewerVisible(false)}
       >
-        <View className="flex-1 bg-black" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
+        <View className="flex-1 bg-clinical-photo-viewer" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
           <View className="h-12 flex-row items-center justify-end px-4">
             <Pressable
               accessibilityRole="button"
@@ -186,12 +181,12 @@ export default function ChatPhoto({
               onPress={() => setViewerVisible(false)}
               className="h-10 w-10 items-center justify-center"
             >
-              <Ionicons name="close" size={28} color="#FFFFFF" />
+              <Ionicons name="close" size={28} color={tokens.textInverse} />
             </Pressable>
           </View>
           <View className="flex-1 items-center justify-center">
             {unavailable || !viewerUrl ? (
-              <Text className="text-sm text-white">Photo unavailable</Text>
+              <Text className="text-sm text-clinical-text-inverse">Photo unavailable</Text>
             ) : (
               <Image
                 source={{ uri: viewerUrl }}

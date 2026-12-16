@@ -9,6 +9,7 @@ import { useAuthStore } from "../store/authStore";
 import AdminStack from "./AdminStack";
 import ChatStack from "./ChatStack";
 import { useChatStore } from "../store/chatStore";
+import { useTheme } from "../theme/useTheme";
 
 // Imaging, Metabolic, and Treatment are deliberately NOT top-level tabs —
 // that data is patient-specific, so those features live inside a patient's
@@ -33,6 +34,7 @@ const TAB_ICONS: Record<keyof MainTabParamList, keyof typeof Ionicons.glyphMap> 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export default function MainTabs() {
+  const { tokens } = useTheme();
   const profile = useAuthStore((s) => s.profile);
   const unreadByChannel = useChatStore((s) => s.unreadByChannel);
   const startUnreadTracking = useChatStore((s) => s.startUnreadTracking);
@@ -81,12 +83,13 @@ export default function MainTabs() {
         screenOptions={({ route }) => ({
           headerShown: route.name === "Admin",
           title: route.name === "Admin" ? "Approvals" : undefined,
-          tabBarActiveTintColor: "#1E3A5F",
-          tabBarInactiveTintColor: "#9CA3AF",
+          tabBarActiveTintColor: tokens.primary,
+          tabBarInactiveTintColor: tokens.textFaint,
+          tabBarStyle: { backgroundColor: tokens.surface, borderTopColor: tokens.border },
           tabBarBadge: route.name === "Chat" && totalUnread > 0
             ? totalUnread > 99 ? "99+" : totalUnread
             : undefined,
-          tabBarBadgeStyle: { backgroundColor: "#047857", fontSize: 10 },
+          tabBarBadgeStyle: { backgroundColor: tokens.onlineBadge, fontSize: 10 },
           tabBarIcon: ({ color, size }) => (
             <Ionicons
               name={TAB_ICONS[route.name as keyof MainTabParamList]}

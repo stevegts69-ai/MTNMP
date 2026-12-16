@@ -1,22 +1,18 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
+import { View, Text, Pressable, KeyboardAvoidingView, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "../../store/authStore";
 import AppTextInput from "../../components/AppTextInput";
 import { signInWithGoogle } from "../../lib/googleAuth";
+import { useTheme } from "../../theme/useTheme";
 
 interface Props {
   onGoToSignUp: () => void;
 }
 
 export default function LoginScreen({ onGoToSignUp }: Props) {
+  const { tokens } = useTheme();
   const signIn = useAuthStore((s) => s.signIn);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,27 +50,27 @@ export default function LoginScreen({ onGoToSignUp }: Props) {
         <Text className="text-2xl font-semibold text-clinical-primary mb-1">
           Metabolic Nuclear Medicine Platform
         </Text>
-        <Text className="text-sm text-gray-500 mb-8">
+        <Text className="text-sm text-clinical-text-muted mb-8">
           Clinical record-keeping &amp; monitoring — sign in with your institution credentials
         </Text>
 
-        <Text className="text-xs font-medium text-gray-600 mb-1">Email</Text>
+        <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Email</Text>
         <AppTextInput
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
           keyboardType="email-address"
-          className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+          className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
           placeholder="you@institution.org"
         />
 
-        <Text className="text-xs font-medium text-gray-600 mb-1">Password</Text>
+        <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Password</Text>
         <View className="relative mb-2">
           <AppTextInput
             value={password}
             onChangeText={setPassword}
             secureTextEntry={!showPassword}
-            className="border border-gray-300 rounded-lg px-4 py-3 pr-12 bg-clinical-card"
+            className="border border-clinical-border-strong rounded-lg px-4 py-3 pr-12 bg-clinical-card"
             placeholder="••••••••"
           />
           <Pressable
@@ -87,7 +83,7 @@ export default function LoginScreen({ onGoToSignUp }: Props) {
             <Ionicons
               name={showPassword ? "eye-off-outline" : "eye-outline"}
               size={20}
-              color="#64748b"
+              color={tokens.icon}
             />
           </Pressable>
         </View>
@@ -102,29 +98,29 @@ export default function LoginScreen({ onGoToSignUp }: Props) {
           className="bg-clinical-primary rounded-lg py-3 items-center mt-2"
         >
           {submitting ? (
-            <ActivityIndicator color="#fff" />
+            <ThemedActivityIndicator colorToken="primaryContrast" />
           ) : (
-            <Text className="text-white font-medium">Sign In</Text>
+            <Text className="text-clinical-primary-contrast font-medium">Sign In</Text>
           )}
         </Pressable>
 
         <View className="flex-row items-center my-5">
-          <View className="h-px flex-1 bg-gray-300" />
-          <Text className="px-3 text-xs text-gray-500">or</Text>
-          <View className="h-px flex-1 bg-gray-300" />
+          <View className="h-px flex-1 bg-clinical-border-strong" />
+          <Text className="px-3 text-xs text-clinical-text-muted">or</Text>
+          <View className="h-px flex-1 bg-clinical-border-strong" />
         </View>
 
         <Pressable
           onPress={handleGoogleSignIn}
           disabled={submitting || googleSubmitting}
-          className="flex-row items-center justify-center rounded-lg border border-gray-300 bg-clinical-card py-3"
+          className="flex-row items-center justify-center rounded-lg border border-clinical-border-strong bg-clinical-card py-3"
         >
           {googleSubmitting ? (
-            <ActivityIndicator color="#1E3A5F" />
+            <ThemedActivityIndicator />
           ) : (
             <>
-              <Ionicons name="logo-google" size={18} color="#4285F4" />
-              <Text className="ml-2 font-medium text-gray-700">Continue with Google</Text>
+              <Ionicons name="logo-google" size={18} color={tokens.googleBlue} />
+              <Text className="ml-2 font-medium text-clinical-text-body">Continue with Google</Text>
             </>
           )}
         </Pressable>
@@ -135,7 +131,7 @@ export default function LoginScreen({ onGoToSignUp }: Props) {
           </Text>
         </Pressable>
 
-        <Text className="text-xs text-gray-400 mt-8 text-center">
+        <Text className="text-xs text-clinical-text-faint mt-8 text-center">
           Access is limited to credentialed institution staff. All access is logged.
         </Text>
       </View>

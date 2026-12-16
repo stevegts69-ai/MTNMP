@@ -1,18 +1,12 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  Image,
-  ActivityIndicator,
-  ScrollView,
-  Alert,
-} from "react-native";
+import { View, Text, Pressable, Image, ScrollView, Alert } from "react-native";
 import AppTextInput from "../../components/AppTextInput";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
+import { PDF_COLORS } from "../../theme/tokens";
 import { logAudit } from "../../lib/audit";
 import type { TreatmentLog, ImagingRecord } from "../../types";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -151,8 +145,8 @@ export default function TreatmentMonitoringDetailScreen({ route }: Props) {
         <html>
           <head><meta charset="utf-8" /></head>
           <body style="font-family: -apple-system, sans-serif; padding: 24px;">
-            <h2 style="color:#1E3A5F;">Treatment Summary</h2>
-            <p style="color:#6B7280; font-size:12px;">
+            <h2 style="color:${PDF_COLORS.navy};">Treatment Summary</h2>
+            <p style="color:${PDF_COLORS.chartMuted}; font-size:12px;">
               Record-keeping summary only — not a clinical outcome determination.
             </p>
             <table style="width:100%; border-collapse: collapse; margin-top:16px;">
@@ -180,7 +174,7 @@ export default function TreatmentMonitoringDetailScreen({ route }: Props) {
   if (loading || !treatmentLog) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -190,11 +184,11 @@ export default function TreatmentMonitoringDetailScreen({ route }: Props) {
       <Text className="text-lg font-semibold text-clinical-primary mb-1">
         {treatmentLog.isotope} {treatmentLog.target_receptor_or_tissue ? `· ${treatmentLog.target_receptor_or_tissue}` : ""}
       </Text>
-      <Text className="text-xs text-gray-500 mb-6">
+      <Text className="text-xs text-clinical-text-muted mb-6">
         Administered {treatmentLog.administered_date ?? "date not recorded"} · Dose {treatmentLog.dose_administered ?? "—"} {treatmentLog.dose_unit ?? ""}
       </Text>
 
-      <Text className="text-sm font-medium text-gray-600 mb-2">Pre-Treatment Scan</Text>
+      <Text className="text-sm font-medium text-clinical-text-secondary mb-2">Pre-Treatment Scan</Text>
       <ScanPicker
         images={images}
         previewUrls={previewUrls}
@@ -202,7 +196,7 @@ export default function TreatmentMonitoringDetailScreen({ route }: Props) {
         onSelect={setPreImagingId}
       />
 
-      <Text className="text-sm font-medium text-gray-600 mb-2 mt-4">Post-Treatment Scan</Text>
+      <Text className="text-sm font-medium text-clinical-text-secondary mb-2 mt-4">Post-Treatment Scan</Text>
       <ScanPicker
         images={images}
         previewUrls={previewUrls}
@@ -225,21 +219,21 @@ export default function TreatmentMonitoringDetailScreen({ route }: Props) {
         </View>
       ) : null}
 
-      <Text className="text-xs font-medium text-gray-600 mb-1 mt-4">Next Imaging Due Date</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1 mt-4">Next Imaging Due Date</Text>
       <AppTextInput
         value={nextImagingDate}
         onChangeText={setNextImagingDate}
         placeholder="YYYY-MM-DD"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
       />
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Response Notes</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Response Notes</Text>
       <AppTextInput
         value={responseNotes}
         onChangeText={setResponseNotes}
         placeholder="Physician's own assessment notes"
         multiline
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card h-24"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card h-24"
       />
 
       {error ? <Text className="text-clinical-danger text-sm mb-3">{error}</Text> : null}
@@ -249,7 +243,7 @@ export default function TreatmentMonitoringDetailScreen({ route }: Props) {
         disabled={saving}
         className="bg-clinical-primary rounded-lg py-3 items-center mb-3"
       >
-        {saving ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-medium">Save Monitoring Info</Text>}
+        {saving ? <ThemedActivityIndicator colorToken="primaryContrast" /> : <Text className="text-clinical-primary-contrast font-medium">Save Monitoring Info</Text>}
       </Pressable>
 
       <Pressable
@@ -258,7 +252,7 @@ export default function TreatmentMonitoringDetailScreen({ route }: Props) {
         className="border border-clinical-primary rounded-lg py-3 items-center mb-10"
       >
         {exporting ? (
-          <ActivityIndicator color="#1E3A5F" />
+          <ThemedActivityIndicator />
         ) : (
           <Text className="text-clinical-primary font-medium">Export Treatment Summary</Text>
         )}
@@ -279,7 +273,7 @@ function ScanPicker({
   onSelect: (id: string) => void;
 }) {
   if (images.length === 0) {
-    return <Text className="text-xs text-gray-400 mb-2">No imaging records for this patient yet.</Text>;
+    return <Text className="text-xs text-clinical-text-faint mb-2">No imaging records for this patient yet.</Text>;
   }
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-2">
@@ -294,8 +288,8 @@ function ScanPicker({
           {previewUrls[img.storage_path] ? (
             <Image source={{ uri: previewUrls[img.storage_path] }} className="w-20 h-20" resizeMode="cover" />
           ) : (
-            <View className="w-20 h-20 bg-gray-100 items-center justify-center">
-              <Text className="text-[10px] text-gray-400 text-center px-1">DICOM</Text>
+            <View className="w-20 h-20 bg-clinical-surface-alt items-center justify-center">
+              <Text className="text-[10px] text-clinical-text-faint text-center px-1">DICOM</Text>
             </View>
           )}
         </Pressable>
@@ -315,12 +309,12 @@ function ComparisonThumb({
 }) {
   return (
     <View className="flex-1 mr-2">
-      <Text className="text-xs text-gray-500 mb-1">{label}</Text>
+      <Text className="text-xs text-clinical-text-muted mb-1">{label}</Text>
       {url ? (
         <Image source={{ uri: url }} className="w-full h-32 rounded-lg" resizeMode="cover" />
       ) : (
-        <View className="w-full h-32 bg-gray-100 rounded-lg items-center justify-center">
-          <Text className="text-xs text-gray-400">
+        <View className="w-full h-32 bg-clinical-surface-alt rounded-lg items-center justify-center">
+          <Text className="text-xs text-clinical-text-faint">
             {image?.file_type === "DICOM" ? "DICOM file" : "No preview"}
           </Text>
         </View>

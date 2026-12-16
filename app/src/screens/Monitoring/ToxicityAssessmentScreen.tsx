@@ -1,19 +1,13 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "../../components/AppTextInput";
 import { createToxicityAssessmentWithAlerts } from "../../lib/toxicityAssessment";
 import { useAuthStore } from "../../store/authStore";
 import type { ToxicityAssessmentType, ToxicityEvent } from "../../types";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { PatientsStackParamList } from "../../navigation/PatientsStack";
+import { useTheme } from "../../theme/useTheme";
 
 type Props = NativeStackScreenProps<PatientsStackParamList, "ToxicityAssessment">;
 
@@ -45,6 +39,23 @@ const GRADES = [0, 1, 2, 3, 4, 5] as const;
 
 export default function ToxicityAssessmentScreen({ route, navigation }: Props) {
   const { patientId } = route.params;
+  const { tokens } = useTheme();
+  const gradeColors = [
+    tokens.surfaceAlt,
+    tokens.grade1,
+    tokens.grade2,
+    tokens.grade3,
+    tokens.grade4,
+    tokens.grade5,
+  ];
+  const gradeTextColors = [
+    tokens.textBody,
+    tokens.onGrade1,
+    tokens.onGrade2,
+    tokens.onGrade3,
+    tokens.onGrade4,
+    tokens.onGrade5,
+  ];
   const profile = useAuthStore((state) => state.profile);
   const [assessmentType, setAssessmentType] = useState<ToxicityAssessmentType>("baseline");
   const [cycleNumber, setCycleNumber] = useState("");
@@ -114,7 +125,7 @@ export default function ToxicityAssessmentScreen({ route, navigation }: Props) {
         <Text className="text-lg font-semibold text-clinical-primary mb-2">
           CTCAE v5.0 Toxicity Assessment
         </Text>
-        <Text className="text-xs text-gray-500 mb-4">
+        <Text className="text-xs text-clinical-text-muted mb-4">
           Record clinician-assessed events. This screen does not interpret or recommend care.
         </Text>
 
@@ -128,10 +139,10 @@ export default function ToxicityAssessmentScreen({ route, navigation }: Props) {
               className={`px-4 py-2 mr-2 rounded-lg border ${
                 assessmentType === type
                   ? "bg-clinical-primary border-clinical-primary"
-                  : "bg-clinical-card border-gray-300"
+                  : "bg-clinical-card border-clinical-border-strong"
               }`}
             >
-              <Text className={assessmentType === type ? "text-white" : "text-gray-700"}>
+              <Text className={assessmentType === type ? "text-clinical-primary-contrast" : "text-clinical-text-body"}>
                 {type === "baseline" ? "Baseline" : "Follow-up"}
               </Text>
             </Pressable>
@@ -140,13 +151,13 @@ export default function ToxicityAssessmentScreen({ route, navigation }: Props) {
 
         {assessmentType === "follow_up" ? (
           <>
-            <Text className="text-xs font-medium text-gray-600 mb-1">Cycle Number</Text>
+            <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Cycle Number</Text>
             <AppTextInput
               value={cycleNumber}
               onChangeText={setCycleNumber}
               keyboardType="number-pad"
               placeholder="e.g. 1"
-              className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+              className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
             />
           </>
         ) : null}
@@ -156,7 +167,7 @@ export default function ToxicityAssessmentScreen({ route, navigation }: Props) {
           onChangeText={setSearch}
           placeholder="Search categories and events"
           accessibilityLabel="Search CTCAE events"
-          className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+          className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
         />
 
         {CATEGORIES.map((category) => {
@@ -165,10 +176,10 @@ export default function ToxicityAssessmentScreen({ route, navigation }: Props) {
 
           return (
             <View key={category} className="mb-4">
-              <Text className="text-sm font-semibold text-gray-700 mb-2">{category}</Text>
+              <Text className="text-sm font-semibold text-clinical-text-body mb-2">{category}</Text>
               {categoryEvents.map(({ term }) => (
-                <View key={term} className="bg-clinical-card rounded-lg border border-gray-100 p-3 mb-2">
-                  <Text className="text-sm text-gray-800 mb-2">{term}</Text>
+                <View key={term} className="bg-clinical-card rounded-lg border border-clinical-border-soft p-3 mb-2">
+                  <Text className="text-sm text-clinical-text-strong mb-2">{term}</Text>
                   <View className="flex-row justify-between">
                     {GRADES.map((grade) => {
                       const selected = grades[term] === grade;
@@ -179,14 +190,17 @@ export default function ToxicityAssessmentScreen({ route, navigation }: Props) {
                           accessibilityRole="radio"
                           accessibilityLabel={`${term}, grade ${grade}`}
                           accessibilityState={{ selected }}
-                          className={`w-9 h-9 rounded items-center justify-center border ${
-                            selected
-                              ? "bg-clinical-primary border-clinical-primary"
-                              : "bg-white border-gray-300"
-                          }`}
+                          className="min-w-[42px] flex-1 items-center justify-center rounded border px-0.5 py-2"
+                          style={{
+                            backgroundColor: selected ? gradeColors[grade] : tokens.surface,
+                            borderColor: selected ? gradeColors[grade] : tokens.borderStrong,
+                          }}
                         >
-                          <Text className={selected ? "text-white text-xs font-semibold" : "text-gray-600 text-xs"}>
-                            {grade}
+                          <Text
+                            className="text-[9px] font-semibold"
+                            style={{ color: selected ? gradeTextColors[grade] : tokens.textSecondary }}
+                          >
+                            Grade {grade}
                           </Text>
                         </Pressable>
                       );
@@ -199,7 +213,7 @@ export default function ToxicityAssessmentScreen({ route, navigation }: Props) {
         })}
 
         {filteredEvents.length === 0 ? (
-          <Text className="text-sm text-gray-500 text-center py-8">No matching CTCAE terms.</Text>
+          <Text className="text-sm text-clinical-text-muted text-center py-8">No matching CTCAE terms.</Text>
         ) : null}
 
         {error ? <Text className="text-clinical-danger text-sm mb-3">{error}</Text> : null}
@@ -210,9 +224,9 @@ export default function ToxicityAssessmentScreen({ route, navigation }: Props) {
           className="bg-clinical-primary rounded-lg py-3 items-center mb-10"
         >
           {submitting ? (
-            <ActivityIndicator color="#fff" />
+            <ThemedActivityIndicator colorToken="primaryContrast" />
           ) : (
-            <Text className="text-white font-medium">Save Assessment</Text>
+            <Text className="text-clinical-primary-contrast font-medium">Save Assessment</Text>
           )}
         </Pressable>
       </ScrollView>

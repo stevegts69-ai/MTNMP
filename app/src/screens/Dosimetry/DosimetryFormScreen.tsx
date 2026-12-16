@@ -1,11 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "../../components/AppTextInput";
 import { logAudit } from "../../lib/audit";
 import { supabase } from "../../lib/supabase";
@@ -175,16 +170,16 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
         Structured Dosimetry
       </Text>
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Cycle Number</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Cycle Number</Text>
       <AppTextInput
         value={cycleNumber}
         onChangeText={setCycleNumber}
         keyboardType="number-pad"
         placeholder="1"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
       />
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Isotope</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Isotope</Text>
       <View className="flex-row flex-wrap mb-4">
         {ISOTOPES.map((option) => (
           <Pressable
@@ -195,17 +190,17 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
             className={`px-4 py-2 rounded-lg mr-2 mb-2 border ${
               isotope === option
                 ? "bg-clinical-primary border-clinical-primary"
-                : "bg-clinical-card border-gray-300"
+                : "bg-clinical-card border-clinical-border-strong"
             }`}
           >
-            <Text className={isotope === option ? "text-white" : "text-gray-700"}>
+            <Text className={isotope === option ? "text-clinical-primary-contrast" : "text-clinical-text-body"}>
               {option}
             </Text>
           </Pressable>
         ))}
       </View>
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Calculation Method</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Calculation Method</Text>
       <View className="flex-row flex-wrap mb-5">
         {METHODS.map((option) => (
           <Pressable
@@ -216,10 +211,10 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
             className={`px-4 py-2 rounded-lg mr-2 mb-2 border ${
               calculationMethod === option
                 ? "bg-clinical-primary border-clinical-primary"
-                : "bg-clinical-card border-gray-300"
+                : "bg-clinical-card border-clinical-border-strong"
             }`}
           >
-            <Text className={calculationMethod === option ? "text-white" : "text-gray-700"}>
+            <Text className={calculationMethod === option ? "text-clinical-primary-contrast" : "text-clinical-text-body"}>
               {option}
             </Text>
           </Pressable>
@@ -228,9 +223,9 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
 
       <SectionTitle title="Imaging Timepoints" />
       {timepoints.map((row, index) => (
-        <View key={index} className="bg-clinical-card border border-gray-100 rounded-lg p-3 mb-3">
+        <View key={index} className="bg-clinical-card border border-clinical-border-soft rounded-lg p-3 mb-3">
           <View className="flex-row justify-between items-center mb-2">
-            <Text className="text-sm font-medium text-gray-700">Timepoint {index + 1}</Text>
+            <Text className="text-sm font-medium text-clinical-text-body">Timepoint {index + 1}</Text>
             <RemoveButton onPress={() => setTimepoints((rows) => rows.filter((_, i) => i !== index))} />
           </View>
           <AppTextInput
@@ -239,7 +234,7 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
               setTimepoints((rows) => rows.map((item, i) => (i === index ? { ...item, label } : item)))
             }
             placeholder="Label, e.g. post-therapy SPECT"
-            className="border border-gray-300 rounded-lg px-3 py-2 mb-2 bg-white"
+            className="border border-clinical-border-strong rounded-lg px-3 py-2 mb-2 bg-clinical-card"
           />
           <AppTextInput
             value={row.hours}
@@ -248,7 +243,7 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
             }
             keyboardType="decimal-pad"
             placeholder="Hours post-injection"
-            className="border border-gray-300 rounded-lg px-3 py-2 bg-white"
+            className="border border-clinical-border-strong rounded-lg px-3 py-2 bg-clinical-card"
           />
         </View>
       ))}
@@ -269,9 +264,9 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
           dose >= tolerance * 0.8;
 
         return (
-          <View key={index} className="bg-clinical-card border border-gray-100 rounded-lg p-3 mb-3">
+          <View key={index} className="bg-clinical-card border border-clinical-border-soft rounded-lg p-3 mb-3">
             <View className="flex-row justify-between items-center mb-2">
-              <Text className="text-sm font-medium text-gray-700">Organ {index + 1}</Text>
+              <Text className="text-sm font-medium text-clinical-text-body">Organ {index + 1}</Text>
               <RemoveButton onPress={() => setOrganDoses((rows) => rows.filter((_, i) => i !== index))} />
             </View>
             <AppTextInput
@@ -280,7 +275,7 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
                 setOrganDoses((rows) => rows.map((item, i) => (i === index ? { ...item, organ } : item)))
               }
               placeholder="Organ"
-              className="border border-gray-300 rounded-lg px-3 py-2 mb-2 bg-white"
+              className="border border-clinical-border-strong rounded-lg px-3 py-2 mb-2 bg-clinical-card"
             />
             <AppTextInput
               value={row.dose}
@@ -289,7 +284,7 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
               }
               keyboardType="decimal-pad"
               placeholder="Dose (Gy)"
-              className="border border-gray-300 rounded-lg px-3 py-2 mb-2 bg-white"
+              className="border border-clinical-border-strong rounded-lg px-3 py-2 mb-2 bg-clinical-card"
             />
             <AppTextInput
               value={row.tolerance}
@@ -298,11 +293,11 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
               }
               keyboardType="decimal-pad"
               placeholder="Tolerance limit (Gy), optional"
-              className="border border-gray-300 rounded-lg px-3 py-2 bg-white"
+              className="border border-clinical-border-strong rounded-lg px-3 py-2 bg-clinical-card"
             />
             {nearTolerance ? (
-              <View className="self-start bg-amber-100 rounded-full px-3 py-1 mt-2">
-                <Text className="text-xs font-medium text-amber-800">
+              <View className="self-start bg-clinical-warning-surface-strong rounded-full px-3 py-1 mt-2">
+                <Text className="text-xs font-medium text-clinical-warning-text-strong">
                   ≥80% of entered tolerance limit
                 </Text>
               </View>
@@ -317,9 +312,9 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
 
       <SectionTitle title="Tumor Doses (Gy)" />
       {tumorDoses.map((row, index) => (
-        <View key={index} className="bg-clinical-card border border-gray-100 rounded-lg p-3 mb-3">
+        <View key={index} className="bg-clinical-card border border-clinical-border-soft rounded-lg p-3 mb-3">
           <View className="flex-row justify-between items-center mb-2">
-            <Text className="text-sm font-medium text-gray-700">Lesion {index + 1}</Text>
+            <Text className="text-sm font-medium text-clinical-text-body">Lesion {index + 1}</Text>
             <RemoveButton onPress={() => setTumorDoses((rows) => rows.filter((_, i) => i !== index))} />
           </View>
           <AppTextInput
@@ -328,7 +323,7 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
               setTumorDoses((rows) => rows.map((item, i) => (i === index ? { ...item, lesion } : item)))
             }
             placeholder="Lesion label"
-            className="border border-gray-300 rounded-lg px-3 py-2 mb-2 bg-white"
+            className="border border-clinical-border-strong rounded-lg px-3 py-2 mb-2 bg-clinical-card"
           />
           <AppTextInput
             value={row.dose}
@@ -337,7 +332,7 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
             }
             keyboardType="decimal-pad"
             placeholder="Dose (Gy)"
-            className="border border-gray-300 rounded-lg px-3 py-2 mb-2 bg-white"
+            className="border border-clinical-border-strong rounded-lg px-3 py-2 mb-2 bg-clinical-card"
           />
           <AppTextInput
             value={row.volume}
@@ -346,7 +341,7 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
             }
             keyboardType="decimal-pad"
             placeholder="Volume (cc), optional"
-            className="border border-gray-300 rounded-lg px-3 py-2 bg-white"
+            className="border border-clinical-border-strong rounded-lg px-3 py-2 bg-clinical-card"
           />
         </View>
       ))}
@@ -361,7 +356,7 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
         onChangeText={setNotes}
         placeholder="Optional"
         multiline
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card h-24"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card h-24"
       />
 
       {error ? <Text className="text-clinical-danger text-sm mb-3">{error}</Text> : null}
@@ -372,9 +367,9 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
         className="bg-clinical-primary rounded-lg py-3 items-center mt-2 mb-10"
       >
         {submitting ? (
-          <ActivityIndicator color="#fff" />
+          <ThemedActivityIndicator colorToken="primaryContrast" />
         ) : (
-          <Text className="text-white font-medium">Save Dosimetry Record</Text>
+          <Text className="text-clinical-primary-contrast font-medium">Save Dosimetry Record</Text>
         )}
       </Pressable>
     </ScrollView>
@@ -382,7 +377,7 @@ export default function DosimetryFormScreen({ route, navigation }: Props) {
 }
 
 function SectionTitle({ title }: { title: string }) {
-  return <Text className="text-sm font-semibold text-gray-700 mt-5 mb-2">{title}</Text>;
+  return <Text className="text-sm font-semibold text-clinical-text-body mt-5 mb-2">{title}</Text>;
 }
 
 function AddButton({ label, onPress }: { label: string; onPress: () => void }) {

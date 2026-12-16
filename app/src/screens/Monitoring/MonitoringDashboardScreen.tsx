@@ -1,5 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, FlatList, Pressable, ActivityIndicator } from "react-native";
+import { View, Text, FlatList, Pressable } from "react-native";
 import { supabase } from "../../lib/supabase";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { MonitoringStackParamList } from "../../navigation/MonitoringStack";
@@ -45,7 +46,7 @@ export default function MonitoringDashboardScreen({ navigation }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -57,7 +58,7 @@ export default function MonitoringDashboardScreen({ navigation }: Props) {
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
           <View className="items-center mt-16">
-            <Text className="text-gray-400 text-center">
+            <Text className="text-clinical-text-faint text-center">
               No treatments logged yet across any patient.
             </Text>
           </View>
@@ -72,18 +73,18 @@ export default function MonitoringDashboardScreen({ navigation }: Props) {
                   patientId: item.patient_id,
                 })
               }
-              className="bg-clinical-card rounded-xl p-4 mb-3 border border-gray-100"
+              className="bg-clinical-card rounded-xl p-4 mb-3 border border-clinical-border-soft"
             >
               <View className="flex-row justify-between items-start">
                 <Text className="text-base font-medium text-clinical-primary">
                   {item.patients?.full_name ?? "Unknown patient"}
                 </Text>
-                <Text className="text-xs text-gray-400">{item.isotope}</Text>
+                <Text className="text-xs text-clinical-text-faint">{item.isotope}</Text>
               </View>
-              <Text className="text-xs text-gray-500 mt-1">
+              <Text className="text-xs text-clinical-text-muted mt-1">
                 Administered: {daysElapsed(item.administered_date)}
               </Text>
-              <Text className="text-xs text-gray-500 mt-1">
+              <Text className="text-xs text-clinical-text-muted mt-1">
                 Next imaging due: {nextImaging ?? "Not set"}
               </Text>
             </Pressable>

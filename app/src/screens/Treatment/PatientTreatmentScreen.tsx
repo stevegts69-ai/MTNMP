@@ -1,5 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, FlatList, Pressable, ActivityIndicator } from "react-native";
+import { View, Text, FlatList, Pressable } from "react-native";
 import { supabase } from "../../lib/supabase";
 import type { TreatmentLog } from "../../types";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -31,7 +32,7 @@ export default function PatientTreatmentScreen({ route, navigation }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -42,7 +43,7 @@ export default function PatientTreatmentScreen({ route, navigation }: Props) {
         onPress={() => navigation.navigate("NewTreatmentLog", { patientId })}
         className="bg-clinical-primary rounded-lg py-3 items-center mb-4"
       >
-        <Text className="text-white font-medium">+ Log Treatment</Text>
+        <Text className="text-clinical-primary-contrast font-medium">+ Log Treatment</Text>
       </Pressable>
 
       <FlatList
@@ -50,7 +51,7 @@ export default function PatientTreatmentScreen({ route, navigation }: Props) {
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
           <View className="items-center mt-16">
-            <Text className="text-gray-400 text-center">
+            <Text className="text-clinical-text-faint text-center">
               No treatment records logged yet for this patient.
             </Text>
           </View>
@@ -58,29 +59,29 @@ export default function PatientTreatmentScreen({ route, navigation }: Props) {
         renderItem={({ item }) => (
           <Pressable
             onPress={() => navigation.navigate("TreatmentLogDetail", { treatmentLogId: item.id })}
-            className="bg-clinical-card rounded-xl p-4 mb-3 border border-gray-100"
+            className="bg-clinical-card rounded-xl p-4 mb-3 border border-clinical-border-soft"
           >
             <View className="flex-row justify-between items-start">
               <Text className="text-base font-medium text-clinical-primary">{item.isotope}</Text>
               {item.administered_date ? (
-                <Text className="text-xs text-gray-400">{item.administered_date}</Text>
+                <Text className="text-xs text-clinical-text-faint">{item.administered_date}</Text>
               ) : null}
             </View>
             {item.target_receptor_or_tissue ? (
-              <Text className="text-xs text-gray-500 mt-1">
+              <Text className="text-xs text-clinical-text-muted mt-1">
                 Target: {item.target_receptor_or_tissue}
               </Text>
             ) : null}
             {item.dose_administered ? (
-              <Text className="text-xs text-gray-500 mt-1">
+              <Text className="text-xs text-clinical-text-muted mt-1">
                 Dose: {item.dose_administered} {item.dose_unit}
               </Text>
             ) : null}
             {item.dosimetry_source ? (
-              <Text className="text-xs text-gray-400 mt-1">Source: {item.dosimetry_source}</Text>
+              <Text className="text-xs text-clinical-text-faint mt-1">Source: {item.dosimetry_source}</Text>
             ) : null}
             {item.notes ? (
-              <Text className="text-xs text-gray-500 mt-2">{item.notes}</Text>
+              <Text className="text-xs text-clinical-text-muted mt-2">{item.notes}</Text>
             ) : null}
           </Pressable>
         )}

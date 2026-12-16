@@ -1,12 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  ScrollView,
-  Alert,
-} from "react-native";
+import { View, Text, Pressable, ScrollView, Alert } from "react-native";
 import AppTextInput from "../../components/AppTextInput";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
@@ -146,7 +140,7 @@ export default function NewTreatmentLogScreen({ route, navigation }: Props) {
     <ScrollView className="flex-1 bg-clinical-bg px-5 pt-4" keyboardShouldPersistTaps="handled">
       <Text className="text-lg font-semibold text-clinical-primary mb-4">Log Treatment</Text>
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Isotope</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Isotope</Text>
       <View className="flex-row flex-wrap mb-4">
         {ISOTOPES.map((iso) => (
           <Pressable
@@ -155,30 +149,30 @@ export default function NewTreatmentLogScreen({ route, navigation }: Props) {
             className={`px-4 py-2 rounded-lg mr-2 mb-2 border ${
               isotope === iso
                 ? "bg-clinical-primary border-clinical-primary"
-                : "bg-clinical-card border-gray-300"
+                : "bg-clinical-card border-clinical-border-strong"
             }`}
           >
-            <Text className={isotope === iso ? "text-white" : "text-gray-700"}>{iso}</Text>
+            <Text className={isotope === iso ? "text-clinical-primary-contrast" : "text-clinical-text-body"}>{iso}</Text>
           </Pressable>
         ))}
       </View>
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Target Receptor / Tissue</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Target Receptor / Tissue</Text>
       <AppTextInput
         value={targetTissue}
         onChangeText={setTargetTissue}
         placeholder="e.g. Somatostatin receptor, thyroid"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
       />
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Dose Administered</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Dose Administered</Text>
       <View className="flex-row mb-1">
         <AppTextInput
           value={doseAdministered}
           onChangeText={setDoseAdministered}
           keyboardType="decimal-pad"
           placeholder="e.g. 100"
-          className="border border-gray-300 rounded-lg px-4 py-3 bg-clinical-card flex-1 mr-2"
+          className="border border-clinical-border-strong rounded-lg px-4 py-3 bg-clinical-card flex-1 mr-2"
         />
         <View className="flex-row">
           {DOSE_UNITS.map((unit) => (
@@ -188,70 +182,70 @@ export default function NewTreatmentLogScreen({ route, navigation }: Props) {
               className={`px-4 py-3 rounded-lg ml-1 border ${
                 doseUnit === unit
                   ? "bg-clinical-primary border-clinical-primary"
-                  : "bg-clinical-card border-gray-300"
+                  : "bg-clinical-card border-clinical-border-strong"
               }`}
             >
-              <Text className={doseUnit === unit ? "text-white" : "text-gray-700"}>{unit}</Text>
+              <Text className={doseUnit === unit ? "text-clinical-primary-contrast" : "text-clinical-text-body"}>{unit}</Text>
             </Pressable>
           ))}
         </View>
       </View>
-      <Text className="text-xs text-gray-400 mb-4">
+      <Text className="text-xs text-clinical-text-faint mb-4">
         This app does not calculate dose — enter the value determined through your
         institution's own dosimetry process.
       </Text>
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">
         Dosimetry Source {doseAdministered.trim() ? "*" : ""}
       </Text>
       <AppTextInput
         value={dosimetrySource}
         onChangeText={setDosimetrySource}
         placeholder="e.g. Dr. Njoroge, Nuclear Medicine Physics, ref #2026-014"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
       />
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Administered Date</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Administered Date</Text>
       <AppTextInput
         value={administeredDate}
         onChangeText={setAdministeredDate}
         placeholder="YYYY-MM-DD"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
       />
 
-      <Text className="text-sm font-semibold text-gray-700 mb-2">Cycle Scheduling (Optional)</Text>
-      <Text className="text-xs text-gray-400 mb-3">
+      <Text className="text-sm font-semibold text-clinical-text-body mb-2">Cycle Scheduling (Optional)</Text>
+      <Text className="text-xs text-clinical-text-faint mb-3">
         Enter protocol cycle details when applicable. The next-cycle date is displayed by simple date arithmetic only.
       </Text>
       <View className="flex-row">
         <View className="flex-1 mr-2">
-          <Text className="text-xs font-medium text-gray-600 mb-1">Cycle Number</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Cycle Number</Text>
           <AppTextInput
             value={cycleNumber}
             onChangeText={setCycleNumber}
             keyboardType="number-pad"
             placeholder="e.g. 1"
-            className="border border-gray-300 rounded-lg px-3 py-3 mb-3 bg-clinical-card"
+            className="border border-clinical-border-strong rounded-lg px-3 py-3 mb-3 bg-clinical-card"
           />
         </View>
         <View className="flex-1 ml-2">
-          <Text className="text-xs font-medium text-gray-600 mb-1">Total Planned</Text>
+          <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Total Planned</Text>
           <AppTextInput
             value={totalPlannedCycles}
             onChangeText={setTotalPlannedCycles}
             keyboardType="number-pad"
             placeholder="Optional"
-            className="border border-gray-300 rounded-lg px-3 py-3 mb-3 bg-clinical-card"
+            className="border border-clinical-border-strong rounded-lg px-3 py-3 mb-3 bg-clinical-card"
           />
         </View>
       </View>
-      <Text className="text-xs font-medium text-gray-600 mb-1">Cycle Interval (days)</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Cycle Interval (days)</Text>
       <AppTextInput
         value={cycleIntervalDays}
         onChangeText={setCycleIntervalDays}
         keyboardType="number-pad"
         placeholder="Optional"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-2 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-2 bg-clinical-card"
       />
       {calculateNextCycleDueDate(
         administeredDate.trim() || null,
@@ -267,13 +261,13 @@ export default function NewTreatmentLogScreen({ route, navigation }: Props) {
         <View className="mb-4" />
       )}
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Notes</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Notes</Text>
       <AppTextInput
         value={notes}
         onChangeText={setNotes}
         placeholder="Optional"
         multiline
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card h-20"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card h-20"
       />
 
       {error ? <Text className="text-clinical-danger text-sm mb-3">{error}</Text> : null}
@@ -284,9 +278,9 @@ export default function NewTreatmentLogScreen({ route, navigation }: Props) {
         className="bg-clinical-primary rounded-lg py-3 items-center mb-10"
       >
         {submitting ? (
-          <ActivityIndicator color="#fff" />
+          <ThemedActivityIndicator colorToken="primaryContrast" />
         ) : (
-          <Text className="text-white font-medium">Save Treatment Log</Text>
+          <Text className="text-clinical-primary-contrast font-medium">Save Treatment Log</Text>
         )}
       </Pressable>
     </ScrollView>

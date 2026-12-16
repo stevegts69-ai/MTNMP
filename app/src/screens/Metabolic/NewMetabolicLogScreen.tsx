@@ -1,29 +1,26 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  ScrollView,
-  Alert,
-} from "react-native";
+import { View, Text, Pressable, ScrollView, Alert } from "react-native";
 import AppTextInput from "../../components/AppTextInput";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
 import { logAudit } from "../../lib/audit";
 import { useOfflineQueueStore } from "../../store/offlineQueueStore";
 import NetInfo from "@react-native-community/netinfo";
-import { computeKetosisZone, ZONE_COLORS, ZONE_LABELS } from "../../lib/ketosis";
+import { computeKetosisZone, getZoneColors, ZONE_LABELS } from "../../lib/ketosis";
 import { getGrade3LabEvents, summarizeGrade3LabEvents } from "../../lib/labToxicity";
 import { createToxicityAssessmentWithAlerts } from "../../lib/toxicityAssessment";
 import type { LabReferenceRange, LabType, TreatmentLog } from "../../types";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { PatientsStackParamList } from "../../navigation/PatientsStack";
+import { useTheme } from "../../theme/useTheme";
 
 type Props = NativeStackScreenProps<PatientsStackParamList, "NewMetabolicLog">;
 
 export default function NewMetabolicLogScreen({ route, navigation }: Props) {
   const { patientId } = route.params;
+  const { tokens } = useTheme();
+  const zoneColors = getZoneColors(tokens);
   const profile = useAuthStore((s) => s.profile);
   const enqueue = useOfflineQueueStore((s) => s.enqueue);
 
@@ -203,17 +200,17 @@ export default function NewMetabolicLogScreen({ route, navigation }: Props) {
         Log Metabolic Reading
       </Text>
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Glucose (mmol/L)</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Glucose (mmol/L)</Text>
       <AppTextInput
         value={glucose}
         onChangeText={setGlucose}
         keyboardType="decimal-pad"
         placeholder="e.g. 4.8"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
       />
 
-      <Text className="text-sm font-semibold text-gray-700 mt-2 mb-1">Additional Lab Results</Text>
-      <Text className="text-xs text-gray-400 mb-3">
+      <Text className="text-sm font-semibold text-clinical-text-body mt-2 mb-1">Additional Lab Results</Text>
+      <Text className="text-xs text-clinical-text-faint mb-3">
         Optional. Reference bands are generic and should be verified against your institution's ranges.
       </Text>
 
@@ -223,24 +220,24 @@ export default function NewMetabolicLogScreen({ route, navigation }: Props) {
       <LabInput label="eGFR (mL/min/1.73 m2)" value={egfr} onChangeText={setEgfr} />
       <LabInput label="WBC (10^9/L)" value={wbc} onChangeText={setWbc} />
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Ketones (mmol/L)</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Ketones (mmol/L)</Text>
       <AppTextInput
         value={ketones}
         onChangeText={setKetones}
         keyboardType="decimal-pad"
         placeholder="e.g. 1.2"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
       />
 
       {previewZone ? (
         <View
           className="rounded-lg py-3 items-center mb-4"
-          style={{ backgroundColor: ZONE_COLORS[previewZone] + "20" }}
+          style={{ backgroundColor: `${zoneColors[previewZone]}20` }}
         >
-          <Text style={{ color: ZONE_COLORS[previewZone] }} className="font-medium">
+          <Text style={{ color: zoneColors[previewZone] }} className="font-medium">
             {ZONE_LABELS[previewZone]}
           </Text>
-          <Text className="text-xs text-gray-500 mt-1 px-4 text-center">
+          <Text className="text-xs text-clinical-text-muted mt-1 px-4 text-center">
             Descriptive indicator only — not a clinical assessment.
           </Text>
         </View>
@@ -254,9 +251,9 @@ export default function NewMetabolicLogScreen({ route, navigation }: Props) {
         className="bg-clinical-primary rounded-lg py-3 items-center mb-10"
       >
         {submitting ? (
-          <ActivityIndicator color="#fff" />
+          <ThemedActivityIndicator colorToken="primaryContrast" />
         ) : (
-          <Text className="text-white font-medium">Save Reading</Text>
+          <Text className="text-clinical-primary-contrast font-medium">Save Reading</Text>
         )}
       </Pressable>
     </ScrollView>
@@ -274,13 +271,13 @@ function LabInput({
 }) {
   return (
     <>
-      <Text className="text-xs font-medium text-gray-600 mb-1">{label}</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">{label}</Text>
       <AppTextInput
         value={value}
         onChangeText={onChangeText}
         keyboardType="decimal-pad"
         placeholder="Optional"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
       />
     </>
   );

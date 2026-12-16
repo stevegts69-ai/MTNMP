@@ -1,11 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "../../components/AppTextInput";
 import { logAudit } from "../../lib/audit";
 import { supabase } from "../../lib/supabase";
@@ -137,7 +132,7 @@ export default function ExposureLogScreen({ route }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -145,13 +140,13 @@ export default function ExposureLogScreen({ route }: Props) {
   return (
     <ScrollView className="flex-1 bg-clinical-bg px-5 pt-4" keyboardShouldPersistTaps="handled">
       <Text className="text-lg font-semibold text-clinical-primary mb-1">Patient-Reported Exposure Log</Text>
-      <Text className="text-xs text-gray-500 mb-4">
+      <Text className="text-xs text-clinical-text-muted mb-4">
         Physician-transcribed travel/contact precaution notes only. This is not GPS, location tracking, or automated monitoring.
       </Text>
 
-      <Text className="text-xs font-medium text-gray-600 mb-2">Related treatment record</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-2">Related treatment record</Text>
       {treatments.length === 0 ? (
-        <Text className="text-sm text-gray-500 mb-4">
+        <Text className="text-sm text-clinical-text-muted mb-4">
           Record a treatment before adding an exposure log.
         </Text>
       ) : (
@@ -162,58 +157,58 @@ export default function ExposureLogScreen({ route }: Props) {
               onPress={() => setSelectedTreatmentId(treatment.id)}
               accessibilityRole="radio"
               accessibilityState={{ selected: treatment.id === selectedTreatmentId }}
-              className={`flex-row items-center rounded-lg border p-3 mb-2 ${treatment.id === selectedTreatmentId ? "border-clinical-primary bg-blue-50" : "border-gray-200 bg-clinical-card"}`}
+              className={`flex-row items-center rounded-lg border p-3 mb-2 ${treatment.id === selectedTreatmentId ? "border-clinical-primary bg-clinical-info-surface" : "border-clinical-border bg-clinical-card"}`}
             >
-              <View className={`w-4 h-4 rounded-full border mr-3 items-center justify-center ${treatment.id === selectedTreatmentId ? "border-clinical-primary" : "border-gray-400"}`}>
+              <View className={`w-4 h-4 rounded-full border mr-3 items-center justify-center ${treatment.id === selectedTreatmentId ? "border-clinical-primary" : "border-clinical-border-muted"}`}>
                 {treatment.id === selectedTreatmentId ? <View className="w-2 h-2 rounded-full bg-clinical-primary" /> : null}
               </View>
-              <Text className="text-xs text-gray-700 flex-1">{formatTreatment(treatment)}</Text>
+              <Text className="text-xs text-clinical-text-body flex-1">{formatTreatment(treatment)}</Text>
             </Pressable>
           ))}
         </View>
       )}
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Log Date</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Log Date</Text>
       <AppTextInput
         value={logDate}
         onChangeText={setLogDate}
         placeholder="YYYY-MM-DD"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card"
       />
 
-      <Text className="text-xs font-medium text-gray-600 mb-1">Patient-reported precaution notes</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-1">Patient-reported precaution notes</Text>
       <AppTextInput
         value={precautionNotes}
         onChangeText={setPrecautionNotes}
         placeholder="Transcribe the travel or contact precautions reported by the patient"
         multiline
         textAlignVertical="top"
-        className="border border-gray-300 rounded-lg px-4 py-3 mb-4 bg-clinical-card min-h-28"
+        className="border border-clinical-border-strong rounded-lg px-4 py-3 mb-4 bg-clinical-card min-h-28"
       />
 
       {error ? <Text className="text-clinical-danger text-sm mb-3">{error}</Text> : null}
       <Pressable
         onPress={handleSave}
         disabled={saving || treatments.length === 0}
-        className={`rounded-lg py-3 items-center mb-6 ${treatments.length ? "bg-clinical-primary" : "bg-gray-400"}`}
+        className={`rounded-lg py-3 items-center mb-6 ${treatments.length ? "bg-clinical-primary" : "bg-clinical-text-faint"}`}
       >
-        {saving ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-medium">Save Exposure Log</Text>}
+        {saving ? <ThemedActivityIndicator colorToken="primaryContrast" /> : <Text className="text-clinical-primary-contrast font-medium">Save Exposure Log</Text>}
       </Pressable>
 
       <Text className="text-base font-semibold text-clinical-primary mb-3">History</Text>
       {logs.length === 0 ? (
-        <Text className="text-sm text-gray-400 text-center py-6">No exposure logs recorded.</Text>
+        <Text className="text-sm text-clinical-text-faint text-center py-6">No exposure logs recorded.</Text>
       ) : (
         logs.map((entry) => (
-          <View key={entry.id} className="bg-clinical-card border border-gray-100 rounded-lg p-4 mb-3">
+          <View key={entry.id} className="bg-clinical-card border border-clinical-border-soft rounded-lg p-4 mb-3">
             <View className="flex-row justify-between items-start mb-2">
               <Text className="text-sm font-semibold text-clinical-primary">
                 {entry.treatment_logs?.isotope ?? "Treatment"}
                 {entry.treatment_logs?.cycle_number ? ` · Cycle ${entry.treatment_logs.cycle_number}` : ""}
               </Text>
-              <Text className="text-xs text-gray-500">{entry.log_date}</Text>
+              <Text className="text-xs text-clinical-text-muted">{entry.log_date}</Text>
             </View>
-            <Text className="text-sm text-gray-700">{entry.precaution_notes ?? "—"}</Text>
+            <Text className="text-sm text-clinical-text-body">{entry.precaution_notes ?? "—"}</Text>
           </View>
         ))
       )}

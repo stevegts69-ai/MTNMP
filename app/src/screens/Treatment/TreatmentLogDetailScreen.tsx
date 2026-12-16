@@ -1,5 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, ScrollView, Pressable, ActivityIndicator } from "react-native";
+import { View, Text, ScrollView, Pressable } from "react-native";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
 import { logAudit } from "../../lib/audit";
@@ -76,7 +77,7 @@ export default function TreatmentLogDetailScreen({ route, navigation }: Props) {
   if (loading || !log) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -84,38 +85,38 @@ export default function TreatmentLogDetailScreen({ route, navigation }: Props) {
   return (
     <ScrollView className="flex-1 bg-clinical-bg px-5 pt-5">
       <Text className="text-lg font-semibold text-clinical-primary mb-1">{log.isotope}</Text>
-      <Text className="text-xs text-gray-500 mb-6">
+      <Text className="text-xs text-clinical-text-muted mb-6">
         {log.target_receptor_or_tissue ?? "—"} · {log.administered_date ?? "date not recorded"}
       </Text>
 
       {alerts.length > 0 ? (
-        <View className="bg-red-50 border border-clinical-danger rounded-xl p-4 mb-5">
+        <View className="bg-clinical-danger-surface border border-clinical-danger rounded-xl p-4 mb-5">
           <Text className="text-clinical-danger font-medium mb-2">Safety Flags</Text>
           {alerts.map((a) => (
             <Text key={a.id} className="text-xs text-clinical-danger">
               {a.alert_type.replace(/_/g, " ")}: {a.entered_value} exceeds reference {a.threshold_value}
             </Text>
           ))}
-          <Text className="text-xs text-gray-500 mt-2">
+          <Text className="text-xs text-clinical-text-muted mt-2">
             Flagged for physician review — not an automated clinical determination.
           </Text>
         </View>
       ) : null}
 
       <View className="flex-row justify-between items-center mb-2">
-        <Text className="text-sm font-medium text-gray-600">Organ Dose Readings</Text>
+        <Text className="text-sm font-medium text-clinical-text-secondary">Organ Dose Readings</Text>
         <Pressable onPress={() => navigation.navigate("NewOrganDose", { treatmentLogId })}>
           <Text className="text-clinical-primary text-sm font-medium">+ Add</Text>
         </Pressable>
       </View>
 
       {doses.length === 0 ? (
-        <Text className="text-gray-400 text-center mt-4 mb-10">No organ dose readings logged yet.</Text>
+        <Text className="text-clinical-text-faint text-center mt-4 mb-10">No organ dose readings logged yet.</Text>
       ) : (
         doses.map((d) => (
-          <View key={d.id} className="bg-clinical-card rounded-xl p-4 mb-3 border border-gray-100">
-            <Text className="text-sm font-medium text-gray-800">{d.organ}</Text>
-            <Text className="text-xs text-gray-500 mt-1">
+          <View key={d.id} className="bg-clinical-card rounded-xl p-4 mb-3 border border-clinical-border-soft">
+            <Text className="text-sm font-medium text-clinical-text-strong">{d.organ}</Text>
+            <Text className="text-xs text-clinical-text-muted mt-1">
               Dose: {d.dose_value ?? "—"}
               {d.dose_limit_reference != null ? ` (limit: ${d.dose_limit_reference})` : ""}
             </Text>

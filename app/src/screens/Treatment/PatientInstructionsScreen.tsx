@@ -1,15 +1,10 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { logAudit } from "../../lib/audit";
+import { PDF_COLORS } from "../../theme/tokens";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
 import type { DischargeInstructionTemplate, IsotopeType, Patient } from "../../types";
@@ -120,13 +115,13 @@ export default function PatientInstructionsScreen({ route }: Props) {
       <html><head><meta charset="utf-8" />
         <style>
           @page { margin: 20mm; }
-          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #25343c; }
-          h1 { color: #1e3a5f; font-size: 20pt; }
-          h2 { color: #1e3a5f; font-size: 13pt; margin-top: 24px; border-bottom: 1px solid #d8e0e4; padding-bottom: 6px; }
-          .meta { color: #596a73; font-size: 10pt; }
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: ${PDF_COLORS.body}; }
+          h1 { color: ${PDF_COLORS.navy}; font-size: 20pt; }
+          h2 { color: ${PDF_COLORS.navy}; font-size: 13pt; margin-top: 24px; border-bottom: 1px solid ${PDF_COLORS.border}; padding-bottom: 6px; }
+          .meta { color: ${PDF_COLORS.muted}; font-size: 10pt; }
           .body { white-space: pre-wrap; line-height: 1.55; }
-          .contacts { background: #f4f7f8; padding: 12px; border-left: 4px solid #1e3a5f; }
-          .not-filed { color: #596a73; font-style: italic; }
+          .contacts { background: ${PDF_COLORS.surface}; padding: 12px; border-left: 4px solid ${PDF_COLORS.navy}; }
+          .not-filed { color: ${PDF_COLORS.muted}; font-style: italic; }
         </style>
       </head><body>
         <h1>Discharge Instructions</h1>
@@ -167,7 +162,7 @@ export default function PatientInstructionsScreen({ route }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -175,58 +170,58 @@ export default function PatientInstructionsScreen({ route }: Props) {
   return (
     <ScrollView className="flex-1 bg-clinical-bg px-5 pt-4">
       <Text className="text-lg font-semibold text-clinical-primary mb-1">Patient Instructions</Text>
-      <Text className="text-xs text-gray-500 mb-4">
+      <Text className="text-xs text-clinical-text-muted mb-4">
         {patient?.full_name} · {patient?.mrn}
       </Text>
 
-      <Text className="text-xs font-medium text-gray-600 mb-2">Isotope</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-2">Isotope</Text>
       <View className="flex-row flex-wrap mb-4">
         {ISOTOPES.map((item) => (
           <Pressable
             key={item.value}
             onPress={() => setIsotope(item.value)}
-            className={`px-3 py-2 mr-2 mb-2 rounded-lg border ${isotope === item.value ? "bg-clinical-primary border-clinical-primary" : "bg-clinical-card border-gray-300"}`}
+            className={`px-3 py-2 mr-2 mb-2 rounded-lg border ${isotope === item.value ? "bg-clinical-primary border-clinical-primary" : "bg-clinical-card border-clinical-border-strong"}`}
           >
-            <Text className={isotope === item.value ? "text-white text-xs" : "text-gray-700 text-xs"}>
+            <Text className={isotope === item.value ? "text-clinical-primary-contrast text-xs" : "text-clinical-text-body text-xs"}>
               {item.label}
             </Text>
           </Pressable>
         ))}
       </View>
 
-      <Text className="text-xs font-medium text-gray-600 mb-2">Language</Text>
+      <Text className="text-xs font-medium text-clinical-text-secondary mb-2">Language</Text>
       <View className="flex-row mb-4">
         {(["en", "sw"] as const).map((item) => (
           <Pressable
             key={item}
             onPress={() => setLanguage(item)}
-            className={`px-4 py-2 mr-2 rounded-lg border ${language === item ? "bg-clinical-primary border-clinical-primary" : "bg-clinical-card border-gray-300"}`}
+            className={`px-4 py-2 mr-2 rounded-lg border ${language === item ? "bg-clinical-primary border-clinical-primary" : "bg-clinical-card border-clinical-border-strong"}`}
           >
-            <Text className={language === item ? "text-white text-xs" : "text-gray-700 text-xs"}>
+            <Text className={language === item ? "text-clinical-primary-contrast text-xs" : "text-clinical-text-body text-xs"}>
               {item === "en" ? "English" : "Kiswahili"}
             </Text>
           </Pressable>
         ))}
       </View>
 
-      <View className="bg-clinical-card border border-gray-100 rounded-lg p-4 mb-4">
-        <Text className="text-sm font-semibold text-gray-700 mb-2">Institution-provided content</Text>
+      <View className="bg-clinical-card border border-clinical-border-soft rounded-lg p-4 mb-4">
+        <Text className="text-sm font-semibold text-clinical-text-body mb-2">Institution-provided content</Text>
         {template?.body_text.trim() ? (
-          <Text className="text-sm text-gray-700 leading-6">{template.body_text}</Text>
+          <Text className="text-sm text-clinical-text-body leading-6">{template.body_text}</Text>
         ) : (
-          <Text className="text-sm text-gray-500 italic">Instructions are not on file.</Text>
+          <Text className="text-sm text-clinical-text-muted italic">Instructions are not on file.</Text>
         )}
       </View>
 
-      <View className="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-5">
-        <Text className="text-sm font-semibold text-gray-700 mb-2">Emergency contacts</Text>
-        <Text className="text-sm text-gray-600">
+      <View className="bg-clinical-surface-soft border border-clinical-border rounded-lg p-4 mb-5">
+        <Text className="text-sm font-semibold text-clinical-text-body mb-2">Emergency contacts</Text>
+        <Text className="text-sm text-clinical-text-secondary">
           {institution?.emergency_contact_name || "Contact not on file"}
         </Text>
-        <Text className="text-sm text-gray-600 mt-1">
+        <Text className="text-sm text-clinical-text-secondary mt-1">
           Emergency: {institution?.emergency_phone || "Not on file"}
         </Text>
-        <Text className="text-sm text-gray-600 mt-1">
+        <Text className="text-sm text-clinical-text-secondary mt-1">
           After hours: {institution?.after_hours_phone || "Not on file"}
         </Text>
       </View>
@@ -237,7 +232,7 @@ export default function PatientInstructionsScreen({ route }: Props) {
         disabled={exporting || !patient}
         className="bg-clinical-primary rounded-lg py-3 items-center mb-10"
       >
-        {exporting ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-medium">Export PDF</Text>}
+        {exporting ? <ThemedActivityIndicator colorToken="primaryContrast" /> : <Text className="text-clinical-primary-contrast font-medium">Export PDF</Text>}
       </Pressable>
     </ScrollView>
   );

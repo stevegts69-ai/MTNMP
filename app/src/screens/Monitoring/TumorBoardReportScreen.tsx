@@ -1,13 +1,6 @@
+import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Dimensions,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Dimensions, Pressable, ScrollView, Text, View } from "react-native";
 import { LineChart } from "react-native-chart-kit";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
@@ -27,6 +20,7 @@ import type {
 } from "../../types";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { PatientsStackParamList } from "../../navigation/PatientsStack";
+import { colorToRgba, PDF_COLORS } from "../../theme/tokens";
 
 type Props = NativeStackScreenProps<PatientsStackParamList, "TumorBoardReport">;
 
@@ -37,10 +31,10 @@ interface InstitutionBrand {
 
 const CHART_WIDTH = Dimensions.get("window").width - 48;
 const CHART_CONFIG = {
-  backgroundGradientFrom: "#FFFFFF",
-  backgroundGradientTo: "#FFFFFF",
-  color: (opacity = 1) => `rgba(30, 58, 95, ${opacity})`,
-  labelColor: () => "#6B7280",
+  backgroundGradientFrom: PDF_COLORS.chartWhite,
+  backgroundGradientTo: PDF_COLORS.chartWhite,
+  color: (opacity = 1) => colorToRgba(PDF_COLORS.navy, opacity),
+  labelColor: () => PDF_COLORS.chartMuted,
   decimalPlaces: 1,
   propsForDots: { r: "3" },
 };
@@ -241,7 +235,7 @@ export default function TumorBoardReportScreen({ route }: Props) {
       const recistHtml = recistResults.length
         ? `<h4>RECIST 1.1 computed categories</h4><table><thead><tr><th>Timepoint</th><th>Target sum (mm)</th><th>Change from baseline</th><th>Category</th></tr></thead><tbody>${recistResults
             .map(
-              (result) => `<tr${result.hasNewLesion ? ' style="background:#fee2e2;color:#991b1b;font-weight:bold;"' : ""}><td>${escapeHtml(result.date)}${result.hasNewLesion ? " · NEW LESION" : ""}</td><td>${result.targetLesionSum.toFixed(1)}</td><td>${escapeHtml(formatChange(result.percentChangeFromBaseline))}</td><td>${result.category}</td></tr>`
+              (result) => `<tr${result.hasNewLesion ? ` style="background:${PDF_COLORS.alertBg};color:${PDF_COLORS.alertText};font-weight:bold;"` : ""}><td>${escapeHtml(result.date)}${result.hasNewLesion ? " · NEW LESION" : ""}</td><td>${result.targetLesionSum.toFixed(1)}</td><td>${escapeHtml(formatChange(result.percentChangeFromBaseline))}</td><td>${result.category}</td></tr>`
             )
             .join("")}</tbody></table><p class="muted">Categories are computed from recorded target-lesion sums, baseline, nadir, and new-lesion flags. Verify the raw measurements.</p>`
         : "<p>No RECIST 1.1 measurements recorded.</p>";
@@ -261,7 +255,7 @@ export default function TumorBoardReportScreen({ route }: Props) {
             ? `SUVmax: ${sorted[0].suv_max} → ${sorted[sorted.length - 1].suv_max}, ${formatChange(percentChangeFromFirst(values))}`
             : `SUVmax: ${sorted[0]?.suv_max ?? "—"}`;
           return `<h4>${escapeHtml(lesion)} · value trend only</h4><p>${escapeHtml(trend)}</p><table><thead><tr><th>Date</th><th>SUVmax</th><th>Physician-entered PERCIST</th><th>New lesion</th></tr></thead><tbody>${sorted
-            .map((record) => `<tr${record.is_new_lesion ? ' style="background:#fee2e2;color:#991b1b;font-weight:bold;"' : ""}><td>${escapeHtml(record.timepoint_date)}${record.is_new_lesion ? " · NEW LESION" : ""}</td><td>${escapeHtml(record.suv_max)}</td><td>${escapeHtml(record.manual_percist_category ?? "—")}</td><td>${record.is_new_lesion ? "Yes" : "No"}</td></tr>`)
+            .map((record) => `<tr${record.is_new_lesion ? ` style="background:${PDF_COLORS.alertBg};color:${PDF_COLORS.alertText};font-weight:bold;"` : ""}><td>${escapeHtml(record.timepoint_date)}${record.is_new_lesion ? " · NEW LESION" : ""}</td><td>${escapeHtml(record.suv_max)}</td><td>${escapeHtml(record.manual_percist_category ?? "—")}</td><td>${record.is_new_lesion ? "Yes" : "No"}</td></tr>`)
             .join("")}</tbody></table>`;
         })
         .join("");
@@ -274,21 +268,21 @@ export default function TumorBoardReportScreen({ route }: Props) {
         <html><head><meta charset="utf-8" />
           <style>
             @page { margin: 22mm 16mm; }
-            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #24323a; font-size: 10pt; }
-            header { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid #1e3a5f; padding-bottom: 14px; margin-bottom: 20px; }
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: ${PDF_COLORS.reportBody}; font-size: 10pt; }
+            header { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid ${PDF_COLORS.navy}; padding-bottom: 14px; margin-bottom: 20px; }
             .logo, .monogram { width: 52px; height: 52px; object-fit: contain; }
-            .monogram { display: flex; align-items: center; justify-content: center; color: #fff; background: #1e3a5f; font-size: 24pt; font-weight: 700; }
-            h1 { margin: 0; color: #1e3a5f; font-size: 19pt; }
-            header p { margin: 4px 0 0; color: #697780; }
-            h2 { margin: 22px 0 8px; color: #1e3a5f; font-size: 13pt; border-bottom: 1px solid #d5dfe3; padding-bottom: 5px; }
-            h4 { margin: 14px 0 6px; color: #38515e; }
+            .monogram { display: flex; align-items: center; justify-content: center; color: ${PDF_COLORS.white}; background: ${PDF_COLORS.navy}; font-size: 24pt; font-weight: 700; }
+            h1 { margin: 0; color: ${PDF_COLORS.navy}; font-size: 19pt; }
+            header p { margin: 4px 0 0; color: ${PDF_COLORS.reportMuted}; }
+            h2 { margin: 22px 0 8px; color: ${PDF_COLORS.navy}; font-size: 13pt; border-bottom: 1px solid ${PDF_COLORS.reportBorder}; padding-bottom: 5px; }
+            h4 { margin: 14px 0 6px; color: ${PDF_COLORS.reportStrong}; }
             table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; }
-            th, td { text-align: left; border-bottom: 1px solid #e5eaec; padding: 7px 8px; vertical-align: top; }
-            th { width: 30%; color: #52636b; background: #f5f8f9; }
+            th, td { text-align: left; border-bottom: 1px solid ${PDF_COLORS.reportTableBorder}; padding: 7px 8px; vertical-align: top; }
+            th { width: 30%; color: ${PDF_COLORS.reportText}; background: ${PDF_COLORS.reportSurface}; }
             thead th { width: auto; }
             .chart { display: block; width: 100%; max-height: 290px; object-fit: contain; margin: 12px auto; }
-            .muted { color: #6b7780; font-size: 9pt; }
-            .notice { background: #f5f8f9; border-left: 3px solid #1e3a5f; padding: 10px 12px; }
+            .muted { color: ${PDF_COLORS.reportMutedSecondary}; font-size: 9pt; }
+            .notice { background: ${PDF_COLORS.reportSurface}; border-left: 3px solid ${PDF_COLORS.navy}; padding: 10px 12px; }
           </style>
         </head><body>
           <header>${logoMarkup}<div><h1>Tumor Board Report</h1><p>${escapeHtml(institution?.name ?? "Institution")}</p></div></header>
@@ -355,7 +349,7 @@ export default function TumorBoardReportScreen({ route }: Props) {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-clinical-bg">
-        <ActivityIndicator color="#1E3A5F" />
+        <ThemedActivityIndicator />
       </View>
     );
   }
@@ -371,7 +365,7 @@ export default function TumorBoardReportScreen({ route }: Props) {
   return (
     <ScrollView className="flex-1 bg-clinical-bg px-4 pt-4">
       <Text className="text-lg font-semibold text-clinical-primary mb-1">Tumor Board Report</Text>
-      <Text className="text-xs text-gray-500 mb-4">
+      <Text className="text-xs text-clinical-text-muted mb-4">
         {patient?.full_name} · {patient?.mrn}
       </Text>
       {error ? <Text className="text-clinical-danger text-sm mb-3">{error}</Text> : null}
@@ -381,18 +375,18 @@ export default function TumorBoardReportScreen({ route }: Props) {
         className="bg-clinical-primary rounded-lg py-3 items-center mb-4"
       >
         {exporting ? (
-          <ActivityIndicator color="#fff" />
+          <ThemedActivityIndicator colorToken="primaryContrast" />
         ) : (
-          <Text className="text-white font-medium">Generate and Share PDF</Text>
+          <Text className="text-clinical-primary-contrast font-medium">Generate and Share PDF</Text>
         )}
       </Pressable>
 
-      <Text className="text-sm font-semibold text-gray-700 mb-2">Glucose trend</Text>
+      <Text className="text-sm font-semibold text-clinical-text-body mb-2">Glucose trend</Text>
       {hasLabTrends ? (
         <ViewShot
           ref={glucoseChartRef}
           options={{ format: "png", quality: 1, result: "data-uri" }}
-          style={{ backgroundColor: "#fff", alignSelf: "center" }}
+          style={{ backgroundColor: PDF_COLORS.chartWhite, alignSelf: "center" }}
         >
           <LineChart
             data={{ labels: chartLabels, datasets: [{ data: glucoseData }] }}
@@ -404,15 +398,15 @@ export default function TumorBoardReportScreen({ route }: Props) {
           />
         </ViewShot>
       ) : (
-        <Text className="text-xs text-gray-400 mb-3">At least two readings are needed for a trend.</Text>
+        <Text className="text-xs text-clinical-text-faint mb-3">At least two readings are needed for a trend.</Text>
       )}
 
-      <Text className="text-sm font-semibold text-gray-700 mt-4 mb-2">Ketone trend</Text>
+      <Text className="text-sm font-semibold text-clinical-text-body mt-4 mb-2">Ketone trend</Text>
       {hasLabTrends ? (
         <ViewShot
           ref={ketonesChartRef}
           options={{ format: "png", quality: 1, result: "data-uri" }}
-          style={{ backgroundColor: "#fff", alignSelf: "center" }}
+          style={{ backgroundColor: PDF_COLORS.chartWhite, alignSelf: "center" }}
         >
           <LineChart
             data={{ labels: chartLabels, datasets: [{ data: ketoneData }] }}
@@ -424,12 +418,12 @@ export default function TumorBoardReportScreen({ route }: Props) {
           />
         </ViewShot>
       ) : (
-        <Text className="text-xs text-gray-400 mb-3">At least two readings are needed for a trend.</Text>
+        <Text className="text-xs text-clinical-text-faint mb-3">At least two readings are needed for a trend.</Text>
       )}
 
-      <Text className="text-sm font-semibold text-gray-700 mt-4 mb-2">Response assessment</Text>
+      <Text className="text-sm font-semibold text-clinical-text-body mt-4 mb-2">Response assessment</Text>
       <View className="border-l-4 border-clinical-primary bg-clinical-card p-3 mb-8">
-        <Text className="text-sm text-gray-600">Not yet assessed</Text>
+        <Text className="text-sm text-clinical-text-secondary">Not yet assessed</Text>
       </View>
     </ScrollView>
   );
