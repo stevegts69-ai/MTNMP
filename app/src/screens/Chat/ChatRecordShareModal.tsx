@@ -2,14 +2,10 @@ import ThemedActivityIndicator from "../../components/ThemedActivityIndicator";
 import React, { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import PatientPickerList, { type PatientPickerOption } from "../../components/PatientPickerList";
 import type { ChatRecordReferenceType } from "../../lib/chat";
 import { loadLatestLabReadings } from "../../lib/chatRecords";
 import { supabase } from "../../lib/supabase";
-
-interface PatientOption {
-  id: string;
-  full_name: string;
-}
 
 interface RecordOption {
   id: string;
@@ -49,7 +45,7 @@ export default function ChatRecordShareModal({
 }: Props) {
   const insets = useSafeAreaInsets();
   const [stage, setStage] = useState<ShareStage>("patient");
-  const [patients, setPatients] = useState<PatientOption[]>([]);
+  const [patients, setPatients] = useState<PatientPickerOption[]>([]);
   const [patientId, setPatientId] = useState<string | null>(null);
   const [referenceType, setReferenceType] = useState<ChatRecordReferenceType | null>(null);
   const [records, setRecords] = useState<RecordOption[]>([]);
@@ -77,12 +73,12 @@ export default function ChatRecordShareModal({
     setLoading(true);
     void supabase
       .from("patients")
-      .select("id, full_name")
+      .select("id, full_name, mrn")
       .order("full_name", { ascending: true })
       .then(({ data, error: queryError }) => {
         if (cancelled) return;
         if (queryError) setError("Unable to load patient records.");
-        else setPatients((data ?? []) as PatientOption[]);
+        else setPatients((data ?? []) as PatientPickerOption[]);
         setLoading(false);
       });
     return () => {
@@ -194,23 +190,13 @@ export default function ChatRecordShareModal({
         return <ThemedActivityIndicator />;
       }
       return (
-        <ScrollView className="max-h-96">
-          {patients.map((patient) => (
-            <Pressable
-              key={patient.id}
-              onPress={() => {
-                setPatientId(patient.id);
-                setStage("type");
-              }}
-              className="border-b border-clinical-border-soft px-4 py-3"
-            >
-              <Text className="text-sm font-medium text-clinical-text-strong">{patient.full_name}</Text>
-            </Pressable>
-          ))}
-          {patients.length === 0 ? (
-            <Text className="px-4 py-5 text-center text-sm text-clinical-text-muted">No patient records available.</Text>
-          ) : null}
-        </ScrollView>
+        <PatientPickerList
+          patients={patients}
+          onSelect={(patient) => {
+            setPatientId(patient.id);
+            setStage("type");
+          }}
+        />
       );
     }
 

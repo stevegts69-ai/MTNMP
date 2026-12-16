@@ -134,6 +134,14 @@ export default function PatientListScreen({ navigation }: Props) {
       />
 
       <Pressable
+        onPress={() => navigation.navigate("TumorBoards")}
+        className="mb-3 flex-row items-center justify-center rounded-lg border border-clinical-border-strong bg-clinical-card py-3"
+      >
+        <Ionicons name="people-outline" size={18} color={tokens.primary} />
+        <Text className="ml-2 font-medium text-clinical-primary">Tumor Boards</Text>
+      </Pressable>
+
+      <Pressable
         onPress={() => navigation.navigate("NewPatient")}
         className="bg-clinical-primary rounded-lg py-3 items-center mb-4"
       >

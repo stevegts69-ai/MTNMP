@@ -55,6 +55,44 @@ export interface Patient {
   updated_at: string;
 }
 
+export type TumorBoardStatus = "scheduled" | "in_progress" | "completed" | "cancelled";
+export type TumorBoardRsvp = "invited" | "accepted" | "declined";
+
+export interface TumorBoard {
+  id: string;
+  institution_id: string;
+  title: string;
+  agenda: string | null;
+  scheduled_at: string;
+  duration_minutes: number;
+  status: TumorBoardStatus;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TumorBoardCase {
+  id: string;
+  board_id: string;
+  institution_id: string;
+  patient_id: string;
+  presenter_id: string | null;
+  question_for_board: string | null;
+  outcome_note: string | null;
+  sort_order: number;
+  created_by: string;
+  created_at: string;
+}
+
+export interface TumorBoardAttendee {
+  board_id: string;
+  user_id: string;
+  institution_id: string;
+  rsvp: TumorBoardRsvp;
+  invited_by: string;
+  created_at: string;
+}
+
 export interface ImagingRecord {
   id: string;
   patient_id: string;

@@ -22,10 +22,16 @@ import DischargeChecklistScreen from "../screens/Treatment/DischargeChecklistScr
 import PatientInstructionsScreen from "../screens/Treatment/PatientInstructionsScreen";
 import ExposureLogScreen from "../screens/Treatment/ExposureLogScreen";
 import SettingsScreen from "../screens/Settings/SettingsScreen";
+import TumorBoardListScreen from "../screens/Monitoring/TumorBoardListScreen";
+import TumorBoardFormScreen from "../screens/Monitoring/TumorBoardFormScreen";
+import TumorBoardDetailScreen from "../screens/Monitoring/TumorBoardDetailScreen";
 import { useTheme } from "../theme/useTheme";
 
 export type PatientsStackParamList = {
   PatientList: undefined;
+  TumorBoards: undefined;
+  TumorBoardForm: { boardId?: string } | undefined;
+  TumorBoardDetail: { boardId: string };
   NewPatient: undefined;
   PatientDetail: { patientId: string };
   PatientImaging: { patientId: string };
@@ -63,6 +69,9 @@ export default function PatientsStack() {
       }}
     >
       <Stack.Screen name="PatientList" component={PatientListScreen} options={{ title: "Patients" }} />
+      <Stack.Screen name="TumorBoards" component={TumorBoardListScreen} options={{ title: "Tumor Boards" }} />
+      <Stack.Screen name="TumorBoardForm" component={TumorBoardFormScreen} options={({ route }) => ({ title: route.params?.boardId ? "Edit Board" : "Schedule Board" })} />
+      <Stack.Screen name="TumorBoardDetail" component={TumorBoardDetailScreen} options={{ title: "Board" }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />
       <Stack.Screen name="NewPatient" component={NewPatientScreen} options={{ title: "New Patient" }} />
       <Stack.Screen name="PatientDetail" component={PatientDetailScreen} options={{ title: "Patient" }} />
